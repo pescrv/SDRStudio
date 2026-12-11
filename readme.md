@@ -1,39 +1,40 @@
 # SDRStudio
 
-**The 2026 All-in-One Cross-Platform SDR Workstation, Digital Decoder Suite & RF Learning Lab — powered by `SDR++ Core`.**
+**The All-in-One Cross-Platform SDR Workstation, Digital Decoder Suite & RF Engineering Lab — powered by `SDR++ Core`.**
 
-SDRStudio is an active fork of [AlexandreRouma/SDRPlusPlus](https://github.com/AlexandreRouma/SDRPlusPlus) (`GPL-3.0`) that pairs SDR++'s high-performance C++ SIMD DSP engine and hardware ecosystem with a decoupled modern 2026 interface, GPU-accelerated WebGL2 spectrum/waterfall visualization, an integrated digital/aviation decoder suite, composable region & theme frequency maps, and a hands-on RF/Antenna academy.
+SDRStudio is an active fork of [AlexandreRouma/SDRPlusPlus](https://github.com/AlexandreRouma/SDRPlusPlus) (`GPL-3.0`) that pairs SDR++'s high-performance C++ SIMD DSP engine and hardware ecosystem with a calm, precision desktop interface, GPU-accelerated WebGL2 spectrum/waterfall visualization, an integrated digital/aviation decoder suite, composable region & theme frequency maps, and a hands-on RF/antenna engineering lab.
 
 > Upstream SDR++ lineage, original documentation, and credits are preserved in [`UPSTREAM_SDRPP_README.md`](./UPSTREAM_SDRPP_README.md) and [`license`](./license).
 
 ---
 
-## Live Screenshots
+## Screenshots
 
-### Explorer Workspace (WebGL2 GPU Waterfall, Composable Bandplan Ribbon & RF Coach)
-![SDRStudio Explorer Workspace](docs/screenshots/explorer.png)
+### Radio Workspace (WebGL2 GPU Waterfall, Composable Bandplan Ribbon & Flat Inspector Rail)
+![SDRStudio Radio Workspace](docs/screenshots/explorer.png)
 
-### All-in-One Digital & Aviation Decoders (ADS-B 1090 MHz Radar, ACARS, VOR, DMR, FT8, AIS, Meteor)
+### Digital & Aviation Decoders (Master-Detail Suite: ADS-B 1090 MHz, ACARS, VOR, DMR, FT8, AIS, Meteor)
 ![SDRStudio All-in-One Decoders](docs/screenshots/decoders-adsb.png)
 
-### Academia RF & Antenas (Wavelength λ, Polarization Loss, Location/Horizon & Coax Simulator)
-![SDRStudio RF & Antenna Lab](docs/screenshots/academy-antennas.png)
+### Antenas & RF Engineering Bench (Wavelength λ, Polarization, Location/Horizon & Coax Simulator)
+![SDRStudio Antenas & RF Engineering Bench](docs/screenshots/academy-antennas.png)
 
-### Pro Lab (Multi-VFO, Live DSP Pipeline X-Ray, IQ Recorder & SDR++ Bridge)
-![SDRStudio Pro Lab](docs/screenshots/pro-lab.png)
+### Pro Workspace (Multi-VFO, Live DSP Pipeline X-Ray, IQ Recorder & SDR++ Bridge)
+![SDRStudio Pro Workspace](docs/screenshots/pro-lab.png)
 
 ---
 
 ## Key Capabilities
 
-### 1. 2026 GPU UI & Full SDR++ Power
+### 1. Precision Desktop UI & Full SDR++ Power
+- **Edge-to-Edge Workstation Chrome**: Calm neutral graphite surfaces with `1px` hairline dividers, a fixed single-row `48px` top bar (`TopBar`), a `28px` bottom status bar (`StatusBar`) with an on-demand RF Coach diagnostics popover, a flat right inspector rail (`ControlDock`), and a collapsible bottom `Guía` signal drawer (`SignalInspectorCard`).
 - **WebGL2 GPU Waterfall + Phosphor Persistence + Peak Hold**: Smooth 60 fps scrolling spectrogram with `Inferno Studio`, `Phosphor Cyan`, `Viridis Pro`, and `SDR++ Classic` colormaps (plus automatic Canvas2D fallback).
-- **Instant Replay (Time-Scrubbing)**: Ring buffer of recent FFT frames lets you pause and rewind transient signals (ACARS, APRS, LoRa, ADS-B) without missing transmissions.
-- **Interactive Multi-VFO & Per-Digit Tuning**: Drag or resize multiple VFO passbands directly on the spectrum, click/scroll individual frequency digits, or jump anywhere instantly with the **`Ctrl/Cmd + K`** Command Palette.
+- **On-Demand Instant Replay (Time-Scrubbing)**: Ring buffer of recent FFT frames lets you toggle the Replay bar only when needed to pause and rewind transient signals (ACARS, APRS, LoRa, ADS-B) without missing transmissions.
+- **Interactive Multi-VFO & Per-Digit Tuning**: Drag or resize multiple VFO passbands directly on the spectrum, click/scroll individual frequency digits in the recessed readout, or jump anywhere instantly with the **`Ctrl/Cmd + K`** Command Palette.
 - **Cross-Platform Desktop/Mobile Ready**: Built with React 19, TypeScript, Tailwind CSS v4, and a Tauri v2 native shell (`studio-app/src-tauri/`) targeting Linux, macOS, and Windows, plus browser remote access.
 
 ### 2. All-in-One Digital & Aviation Decoders Suite (`Decodificadores`)
-Includes a unified hub covering 9 protocols across 4 categories — coupled both to the live RF/antenna model in `Sandbox RF` mode and to SDR++'s native `.so` modules over `studio_bridge`:
+Structured as a Master-Detail workspace with a compact protocol rail and an optional live `Espectro` strip, covering 9 protocols across 4 categories — coupled both to the live RF/antenna physics model in `Sandbox` mode and to SDR++'s native `.so` modules over `studio_bridge`:
 
 | Category | Protocol / Decoder | Frequency | C++ Module / Mode | Highlights |
 | :--- | :--- | :--- | :--- | :--- |
@@ -49,14 +50,14 @@ Includes a unified hub covering 9 protocols across 4 categories — coupled both
 
 *(Compiled upstream C++ modules verified in this branch: `radio.so`, `vor_receiver.so`, `pager_decoder.so`, `meteor_demodulator.so`, `atv_decoder.so`, `studio_bridge.so`, `rtl_sdr_source.so`, `file_source.so`.)*
 
-### 3. RF, Antenna & Learning Lab (`Academia RF`)
-Designed so beginners learn real RF physics hands-on while advanced users have precision tools:
-- **Live RF Coach**: Real-time diagnostics flagging modulation mistakes (e.g. `NFM` instead of `AM` on airband, `USB` vs `LSB` on 40m), ADC LNA clipping/FM overload, cross-polarization loss, and indoor QRM with 1-click fixes.
+### 3. RF & Antenna Engineering Lab (`Antenas & RF`)
+Structured as a Master-Detail Engineering Bench (`Longitud de Onda (λ)`, `Polarización y Ubicación`, `Catálogo de Antenas (9)`, `Pipeline DSP`, `Misiones Prácticas`) with live link metrics and an optional `Espectro` strip:
+- **Integrated `StatusBar` RF Coach Diagnostics**: Quiet bottom-right indicator opening a diagnostics popover with 1-click fixes when detecting modulation mistakes (e.g. `NFM` instead of `AM` on airband, `USB` vs `LSB` on 40m), ADC LNA clipping/FM overload, cross-polarization loss, or indoor QRM.
 - **Wavelength & Antenna Size Calculator ($\lambda = c/f$)**: Real-time dimensions for $\lambda/4$ monopoles, $\lambda/2$ dipoles, and Yagi reflectors/directors with human-scale comparisons.
 - **Polarization Visualizer**: Interactive SVG wave vs receiving antenna plane calculating exact dB mismatch loss (`0 dB`, `-3 dB`, `-20 dB`) across Vertical, Horizontal, RHCP, and LHCP.
 - **9 Real Antenna Profiles**: Radiation-pattern SVGs and frequency efficiency curves (`Monopolo λ/4`, `Dipolo λ/2`, `V-Dipolo 120°`, `QFH RHCP`, `Discono`, `Yagi`, `Loop Magnético`, `Hilo Largo HF`, `Colineal 1090`).
-- **Location, Height, Radio Horizon & Coax Simulator**: Compares `Escritorio interior`, `Ventana`, `Balcón`, and `Tejado` with radio horizon ($d = 4.12\sqrt{h}$ km), wall attenuation, urban QRM, and cable loss (`RG-58`, `RG-213`, `LMR-400`) — visibly affecting live SNR and radar range.
-- **DSP Pipeline X-Ray & Live Quests**: Interactive `sdrpp_core` signal chain inspector and 6 self-verifying field missions.
+- **Location, Height, Radio Horizon & Coax Simulator**: Compares `Escritorio interior`, `Ventana`, `Balcón / Terraza`, and `Tejado / Mástil` with radio horizon ($d = 4.12\sqrt{h}$ km), wall attenuation, urban QRM, and cable loss (`RG58`, `RG213`, `LMR400`) — visibly affecting live SNR and radar range.
+- **DSP Pipeline X-Ray & Live Quests**: Interactive `sdrpp_core` signal chain inspector (also embedded in `Pro`) and 6 self-verifying field missions.
 
 ### 4. Composable Frequency Maps (`studio_config/bandplans/`)
 Frequency maps are schema-validated JSON files split into **Regions** (`regions/*.json`) and **Themes** (`themes/*.json`). Enable multiple layers simultaneously or drop/import your own `.json` pack without touching code:
@@ -71,7 +72,7 @@ Frequency maps are schema-validated JSON files split into **Regions** (`regions/
 ```
 ┌────────────────────────────────────────────────────────────────────┐
 │  studio-app/ (React 19 + TypeScript + WebGL2 + Tauri v2 Shell)     │
-│  • Explorer / Decodificadores / Pro Lab / Academia RF              │
+│  • Radio / Decodificadores / Antenas & RF / Pro                    │
 │  • Built-in Sandbox RF Engine (no hardware needed) + Bridge Client │
 └───────────────────────────────▲────────────────────────────────────┘
                                 │ WebSocket (Binary SFFT + JSON-RPC)
@@ -131,5 +132,5 @@ npm run build
 ## License & Git Workflow
 - **License**: **GPL-3.0** (matching upstream `SDRPlusPlus`).
 - **Branches**:
+  - `studio/main` is the active default branch containing all SDRStudio features, config files, and UI.
   - `master` cleanly tracks `upstream/master` (`AlexandreRouma/SDRPlusPlus`).
-  - `studio/main` contains all SDRStudio features, config files, and UI.
