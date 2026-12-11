@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { ArrowRight, Cpu, Layers } from 'lucide-react';
 import type { StudioState } from '@/engine/types';
 import { getAntennaById, getLocationById } from '@/rf/antennaPhysics';
 
@@ -26,83 +25,80 @@ export const DspXrayPanel: React.FC<DspXrayPanelProps> = ({ state }) => {
       title: '1. Antena & Entorno',
       metric: `${ant.shortName} · ${loc.shortName}`,
       detail:
-        'La antena convierte la onda electromagnética en microvoltios RF. Su longitud física respecto a λ, su polarización y los obstáculos determinan cuánta señal entra antes de tocar el cable.',
+        'La antena convierte la onda electromagnética en microvoltios RF. Su longitud respecto a λ, su polarización y los muros determinan la señal útil antes del coaxial.',
     },
     {
       id: 'frontend',
-      title: '2. Sintonizador & ADC (IQ)',
+      title: '2. Sintonizador & IQ',
       metric: `${(state.sampleRateHz / 1e6).toFixed(2)} MS/s · LNA ${state.rfGainDb} dB`,
       detail:
-        'El mezclador en cuadratura baja la banda elegida a banda base compleja I (In-phase) y Q (Quadrature) para distinguir frecuencias por encima y por debajo del centro sin imágenes espejo.',
+        'El mezclador en cuadratura traslada la banda a componentes complejas I/Q para distinguir frecuencias por encima y por debajo del centro sin frecuencias imagen.',
     },
     {
       id: 'fft',
-      title: '3. FFT & Espectrograma',
+      title: '3. FFTW3 & Espectro',
       metric: `${state.fftSize.toLocaleString('es-ES')} pts · ${state.fftWindow}`,
       detail:
-        'IQFrontEnd aplica una ventana (Nuttall/Blackman) y ejecuta FFTW3 para obtener el espectro en dBFS que ves arriba y que studio_bridge transmite por WebSocket a 30–60 fps.',
+        'IQFrontEnd aplica ventana espectral y calcula la FFT en tiempo real que studio_bridge transmite por WebSocket (tramas binarias SFFT).',
     },
     {
       id: 'vfo',
-      title: '4. RxVFO & Filtro Paso Banda',
-      metric: `BW ${(activeVfo.bandwidthHz / 1000).toFixed(1)} kHz · Offset ${(activeVfo.offsetHz / 1000).toFixed(1)} kHz`,
+      title: '4. RxVFO & Filtro',
+      metric: `BW ${(activeVfo.bandwidthHz / 1000).toFixed(1)} kHz · Off ${(activeVfo.offsetHz / 1000).toFixed(1)} kHz`,
       detail:
-        'En SDR++ cada VFO traslada en frecuencia un canal concreto dentro del ancho de banda total y lo decima/filtra. Estrechar el filtro elimina ruido adyacente y dispara el SNR.',
+        'Cada VFO selecciona un canal dentro del ancho de banda total, lo decima y aplica un filtro paso banda. Estrechar el filtro elimina ruido adyacente.',
     },
     {
       id: 'demod',
       title: '5. Demodulador',
-      metric: `${activeVfo.mode} · De-émf ${activeVfo.deemphasisUs} µs`,
+      metric: `${activeVfo.mode} · ${activeVfo.deemphasisUs} µs`,
       detail:
-        'Extrae la información de la envolvente (AM), fase instantánea (FM/WFM), desplazamiento unilateral (USB/LSB/CW) o entrega IQ crudo (RAW) para decodificadores externos.',
+        'Recupera envolvente (AM), fase instantánea (FM/WFM), banda lateral única (USB/LSB/CW) o entrega IQ crudo (RAW) hacia decodificadores digitales.',
     },
     {
       id: 'audio',
-      title: '6. Squelch & Salida Audio',
-      metric: activeVfo.squelchEnabled ? `Squelch ${activeVfo.squelchDb} dB` : 'Squelch Abierto',
+      title: '6. Squelch & Audio',
+      metric: activeVfo.squelchEnabled ? `${activeVfo.squelchDb} dB` : 'Abierto',
       detail:
-        'Compara la potencia dentro del canal contra el umbral de Squelch para silenciar estática entre transmisiones y entrega audio estéreo al sink o navegador.',
+        'Compara la potencia del canal contra el umbral de Squelch para silenciar ruido entre transmisiones y entrega audio PCM estéreo.',
     },
   ];
 
   const current = stages.find((s) => s.id === selectedStage) ?? stages[3];
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0B1018] p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-          <Cpu className="h-4 w-4 text-indigo-400" />
-          Rayos X del Pipeline DSP en vivo (sdrpp_core)
-        </h3>
-        <span className="flex items-center gap-1 text-[11px] text-slate-400">
-          <Layers className="h-3.5 w-3.5 text-cyan-400" />
-          Haz clic en cualquier etapa para inspeccionarla
+    <div className="rounded-lg border border-[#23262F] bg-[#111216]">
+      <div className="flex items-center justify-between border-b border-[#23262F] px-3 py-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#969CA8]">
+          Pipeline DSP (sdrpp_core)
         </span>
+        <span className="text-[11px] text-[#5E6472]">Selecciona una etapa para inspeccionar</span>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {stages.map((st, idx) => (
-          <React.Fragment key={st.id}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#23262F]">
+        {stages.map((st) => {
+          const active = selectedStage === st.id;
+          return (
             <button
+              key={st.id}
               type="button"
               onClick={() => setSelectedStage(st.id)}
-              className={`rounded-xl border px-3 py-2 text-left transition ${
-                selectedStage === st.id
-                  ? 'border-cyan-400/70 bg-cyan-500/15 text-white'
-                  : 'border-slate-800 bg-[#070A10] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+              className={`p-2.5 text-left transition ${
+                active ? 'bg-[#1B1E27] text-[#F1F3F5]' : 'bg-[#111216] text-[#8C93A0] hover:bg-[#171920]'
               }`}
             >
-              <div className="text-[11px] font-bold">{st.title}</div>
-              <div className="font-mono-tabular mt-0.5 text-[10px] text-cyan-300/90">{st.metric}</div>
+              <div className={`text-[11px] font-medium ${active ? 'text-[#7CC4FF]' : 'text-[#CBD2DC]'}`}>
+                {st.title}
+              </div>
+              <div className="font-mono-tabular mt-0.5 text-[10px] text-[#7B8393] truncate">{st.metric}</div>
             </button>
-            {idx < stages.length - 1 && <ArrowRight className="h-3.5 w-3.5 text-slate-600 hidden sm:block" />}
-          </React.Fragment>
-        ))}
+          );
+        })}
       </div>
 
-      <div className="mt-3 rounded-xl border border-indigo-500/25 bg-indigo-500/5 p-3 text-xs">
-        <div className="font-bold text-indigo-200">{current.title}</div>
-        <p className="mt-1 leading-relaxed text-slate-300">{current.detail}</p>
+      <div className="border-t border-[#23262F] bg-[#0D0E12] px-3 py-2.5 text-xs">
+        <span className="font-semibold text-[#F1F3F5]">{current.title}: </span>
+        <span className="text-[#969CA8]">{current.detail}</span>
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Antenna, Compass, Radio, Search, Sparkles } from 'lucide-react';
+import { Antenna, Compass, Radio, Search } from 'lucide-react';
 import { DECODER_CATALOG } from '@/decoders/DecoderEngine';
 import type { DecoderPreset } from '@/decoders/types';
 import { ANTENNA_CATALOG } from '@/rf/antennaPhysics';
@@ -48,31 +48,31 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const list: PaletteItem[] = [
       {
         id: 'ws-explorer',
-        group: 'Espacio de trabajo',
-        title: 'Modo Explorer (Limpio e intuitivo)',
-        subtitle: 'Controles esenciales + mapa de frecuencias + RF Coach',
+        group: 'Vista',
+        title: 'Radio (Espectro y Waterfall)',
+        subtitle: 'Vista principal limpia con control de VFO y banda',
         onRun: () => onChangeTab('explorer'),
       },
       {
         id: 'ws-decoders',
-        group: 'Espacio de trabajo',
-        title: 'Decodificadores Todo-en-Uno (ADS-B, ACARS, VOR, DMR, FT8, AIS, Meteor)',
-        subtitle: 'Radar aéreo 1090 MHz, constelación QPSK, pagers y radioafición digital',
+        group: 'Vista',
+        title: 'Decodificadores (ADS-B, ACARS, VOR, DMR, FT8, AIS, Meteor)',
+        subtitle: 'Radar aéreo, constelación OQPSK, pagers y radioafición digital',
         onRun: () => onChangeTab('decoders'),
       },
       {
-        id: 'ws-pro',
-        group: 'Espacio de trabajo',
-        title: 'Modo Pro Lab (Avanzado Multi-VFO)',
-        subtitle: 'Multi-VFO, ancho FFT, grabador IQ, puente C++ SDR++',
-        onRun: () => onChangeTab('pro'),
+        id: 'ws-academy',
+        group: 'Vista',
+        title: 'Antenas & RF (Laboratorio)',
+        subtitle: 'Longitud de onda λ, polarización, catálogo de antenas y misiones',
+        onRun: () => onChangeTab('academy'),
       },
       {
-        id: 'ws-academy',
-        group: 'Espacio de trabajo',
-        title: 'Academia RF & Laboratorio de Antenas',
-        subtitle: 'Antenas, polarización, tamaño λ, ubicación y misiones prácticas',
-        onRun: () => onChangeTab('academy'),
+        id: 'ws-pro',
+        group: 'Vista',
+        title: 'Pro (Multi-VFO y Pipeline DSP)',
+        subtitle: 'Multi-VFO, grabador IQ, Sample Rate y puente SDR++',
+        onRun: () => onChangeTab('pro'),
       },
       ...DECODER_CATALOG.map((dec) => ({
         id: `dec-${dec.id}`,
@@ -88,7 +88,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         id: `band-${b.packId}-${b.id}`,
         group: `Frecuencia · ${b.packCode}`,
         title: b.name,
-        subtitle: `${((b.centerHz ?? (b.startHz + b.endHz) / 2) / 1e6).toFixed(4)} MHz · ${b.recommended.mode} · Pol ${b.rfProfile.polarization.toUpperCase()}`,
+        subtitle: `${((b.centerHz ?? (b.startHz + b.endHz) / 2) / 1e6).toFixed(4)} MHz · ${b.recommended.mode} · ${b.rfProfile.polarization.toUpperCase()}`,
         onRun: () => onSelectBand(b),
       })),
       ...ANTENNA_CATALOG.map((ant) => ({
@@ -102,9 +102,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     if (!q) return list.slice(0, 14);
     return list
-      .filter((item) => item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q) || item.group.toLowerCase().includes(q))
+      .filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.subtitle.toLowerCase().includes(q) ||
+          item.group.toLowerCase().includes(q)
+      )
       .slice(0, 16);
-  }, [bands, onChangeTab, onSelectAntenna, onSelectBand, query]);
+  }, [bands, onChangeTab, onSelectAntenna, onSelectBand, onSelectDecoder, query]);
 
   if (!open) return null;
 
@@ -126,15 +131,15 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/75 pt-20 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 pt-20 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-700 bg-[#0B1019] shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-lg border border-[#282C37] bg-[#111216] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-slate-800 px-4 py-3">
-          <Search className="h-4 w-4 text-cyan-400" />
+        <div className="flex items-center gap-2.5 border-b border-[#23262F] px-3.5 py-2.5">
+          <Search className="h-4 w-4 text-[#8C93A0]" />
           <input
             autoFocus
             value={query}
@@ -143,17 +148,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setSelectedIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Ir a frecuencia, banda (ISS, PMR446, 40m, ADS-B), antena o modo..."
-            className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            placeholder="Ir a frecuencia, banda (ISS, PMR446, 40m, ADS-B), decodificador o antena..."
+            className="w-full bg-transparent text-xs text-[#F1F3F5] outline-none placeholder:text-[#5E6472]"
           />
-          <kbd className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+          <kbd className="rounded border border-[#282C37] bg-[#171920] px-1.5 py-0.5 font-mono-tabular text-[10px] text-[#6E7685]">
             ESC
           </kbd>
         </div>
 
-        <div className="max-h-96 overflow-y-auto p-2">
+        <div className="max-h-96 overflow-y-auto p-1.5">
           {items.length === 0 ? (
-            <p className="px-4 py-6 text-center text-xs text-slate-500">Sin coincidencias para "{query}"</p>
+            <p className="px-4 py-6 text-center text-xs text-[#5E6472]">Sin resultados para "{query}"</p>
           ) : (
             items.map((item, idx) => (
               <button
@@ -163,25 +168,24 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   item.onRun();
                   onClose();
                 }}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition ${
-                  idx === selectedIndex ? 'bg-cyan-500/20 text-white' : 'text-slate-300 hover:bg-slate-800/70'
+                className={`flex w-full items-center justify-between gap-3 rounded px-3 py-2 text-left transition ${
+                  idx === selectedIndex ? 'bg-[#20232C] text-[#F1F3F5]' : 'text-[#969CA8] hover:bg-[#171920]'
                 }`}
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   {item.group.startsWith('Antenas') ? (
-                    <Antenna className="h-4 w-4 shrink-0 text-amber-400" />
-                  ) : item.group.startsWith('Espacio') ? (
-                    <Compass className="h-4 w-4 shrink-0 text-indigo-400" />
+                    <Antenna className="h-3.5 w-3.5 shrink-0 text-[#8C93A0]" />
+                  ) : item.group.startsWith('Vista') ? (
+                    <Compass className="h-3.5 w-3.5 shrink-0 text-[#8C93A0]" />
                   ) : (
-                    <Radio className="h-4 w-4 shrink-0 text-cyan-400" />
+                    <Radio className="h-3.5 w-3.5 shrink-0 text-[#3B9EFF]" />
                   )}
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold">{item.title}</div>
-                    <div className="truncate text-[11px] text-slate-400">{item.subtitle}</div>
+                    <div className="truncate text-xs font-medium text-[#F1F3F5]">{item.title}</div>
+                    <div className="truncate text-[11px] text-[#7B8393]">{item.subtitle}</div>
                   </div>
                 </div>
-                <span className="flex shrink-0 items-center gap-1 rounded bg-slate-800/80 px-2 py-0.5 text-[10px] text-slate-400">
-                  <Sparkles className="h-2.5 w-2.5" />
+                <span className="shrink-0 rounded bg-[#171920] px-2 py-0.5 text-[10px] text-[#7B8393]">
                   {item.group}
                 </span>
               </button>

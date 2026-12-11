@@ -5,7 +5,6 @@ import {
   History,
   Maximize2,
   RotateCcw,
-  Sparkles,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -36,33 +35,33 @@ function buildColormapLut(cmap: ColormapId): Uint8Array {
   const lut = new Uint8Array(256 * 4);
   const stops: Record<ColormapId, Array<[number, number, number, number]>> = {
     inferno: [
-      [0.0, 5, 7, 16],
-      [0.25, 42, 17, 94],
-      [0.5, 165, 36, 99],
-      [0.75, 245, 130, 32],
-      [0.92, 253, 224, 92],
-      [1.0, 255, 255, 235],
+      [0.0, 7, 8, 13],
+      [0.25, 38, 18, 86],
+      [0.5, 160, 38, 96],
+      [0.75, 240, 128, 34],
+      [0.92, 252, 222, 94],
+      [1.0, 255, 255, 238],
     ],
     phosphor: [
-      [0.0, 4, 10, 18],
-      [0.3, 8, 52, 92],
-      [0.6, 14, 155, 195],
-      [0.85, 92, 245, 238],
-      [1.0, 240, 255, 255],
+      [0.0, 7, 9, 14],
+      [0.3, 12, 54, 96],
+      [0.6, 24, 148, 214],
+      [0.85, 108, 232, 250],
+      [1.0, 240, 252, 255],
     ],
     viridis: [
-      [0.0, 14, 8, 42],
-      [0.3, 59, 82, 139],
-      [0.6, 33, 145, 140],
-      [0.85, 94, 201, 98],
-      [1.0, 253, 231, 37],
+      [0.0, 11, 10, 36],
+      [0.3, 56, 82, 136],
+      [0.6, 33, 144, 140],
+      [0.85, 94, 200, 98],
+      [1.0, 252, 230, 38],
     ],
     classic: [
-      [0.0, 0, 0, 28],
-      [0.35, 0, 60, 200],
-      [0.65, 0, 210, 220],
-      [0.85, 245, 220, 40],
-      [1.0, 255, 50, 30],
+      [0.0, 4, 6, 22],
+      [0.35, 10, 62, 188],
+      [0.65, 16, 200, 215],
+      [0.85, 242, 214, 42],
+      [1.0, 255, 56, 34],
     ],
   };
 
@@ -221,9 +220,10 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
   const historyRef = useRef<FftFrame[]>([]);
 
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
+  const [showReplay, setShowReplay] = useState(false);
   const [hoverFreqHz, setHoverFreqHz] = useState<number | null>(null);
   const [hoverDb, setHoverDb] = useState<number | null>(null);
-  const [rendererKind, setRendererKind] = useState<'WebGL2 GPU' | 'Canvas2D'>('WebGL2 GPU');
+  const [rendererKind, setRendererKind] = useState<'GPU' | '2D'>('GPU');
 
   const dragRef = useRef<{
     kind: 'move-vfo' | 'resize-left' | 'resize-right' | 'pan-view' | null;
@@ -237,12 +237,11 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
   const viewLowHz = state.centerFreqHz + state.viewOffsetHz - state.viewBandwidthHz / 2;
   const viewHighHz = state.centerFreqHz + state.viewOffsetHz + state.viewBandwidthHz / 2;
 
-  // Visible bands packed into non-overlapping lanes inside current view span
+  // Visible bands packed into 2 non-overlapping lanes inside current view span
   const packedBands = useMemo(() => {
     const overlapping = activeBands.filter((b) => b.endHz >= viewLowHz && b.startHz <= viewHighHz);
-    // Prefer specific narrower bands first, then themes before broad region baselines
     const sorted = [...overlapping].sort((a, b) => {
-      const spanDiff = (a.endHz - a.startHz) - (b.endHz - b.startHz);
+      const spanDiff = a.endHz - a.startHz - (b.endHz - b.startHz);
       if (spanDiff !== 0) return spanDiff;
       return a.packKind === 'theme' ? -1 : 1;
     });
@@ -273,23 +272,21 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
     return result;
   }, [activeBands, state.viewBandwidthHz, viewHighHz, viewLowHz]);
 
-  // Initialize WebGL2 waterfall once
   useEffect(() => {
     const canvas = wfCanvasRef.current;
     if (!canvas) return;
     const renderer = initWebGlWaterfall(canvas, state.colormap);
     if (renderer) {
       glRef.current = renderer;
-      setRendererKind('WebGL2 GPU');
+      setRendererKind('GPU');
     } else {
-      setRendererKind('Canvas2D');
+      setRendererKind('2D');
     }
     return () => {
       glRef.current = null;
     };
   }, []);
 
-  // Update colormap LUT on change
   useEffect(() => {
     const renderer = glRef.current;
     if (!renderer) return;
@@ -298,7 +295,6 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, buildColormapLut(state.colormap));
   }, [state.colormap]);
 
-  // Pre-seed full waterfall texture + history buffer on initial load or band jump
   useEffect(() => {
     if (!seedFrames || seedFrames.length === 0) return;
 
@@ -352,7 +348,6 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
     }
   }, [seedFrames]);
 
-  // Push incoming FFT frames into history & GPU waterfall texture
   useEffect(() => {
     if (!latestFrame) return;
 
@@ -378,7 +373,7 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
       const { gl, program, dataTex, lutTex, vao, headLoc, cropLoc } = renderer;
       if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
         canvas.width = Math.max(320, canvas.clientWidth);
-        canvas.height = Math.max(140, canvas.clientHeight);
+        canvas.height = Math.max(120, canvas.clientHeight);
       }
 
       const row = wfHeadRowRef.current;
@@ -401,12 +396,11 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     } else if (canvas) {
-      // Canvas2D fallback
       const ctx = canvas.getContext('2d');
       if (ctx) {
         if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
           canvas.width = Math.max(320, canvas.clientWidth);
-          canvas.height = Math.max(140, canvas.clientHeight);
+          canvas.height = Math.max(120, canvas.clientHeight);
         }
         ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height - 1, 0, 1, canvas.width, canvas.height - 1);
         const lut = buildColormapLut(state.colormap);
@@ -423,13 +417,12 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
     }
   }, [latestFrame, replayIndex, state.colormap, state.fftMaxDb, state.fftMinDb, viewHighHz, viewLowHz]);
 
-  // Draw live FFT + Phosphor + Peak Hold + VFO overlays
   useEffect(() => {
     const canvas = fftCanvasRef.current;
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
     const w = Math.max(320, canvas.clientWidth);
-    const h = Math.max(160, canvas.clientHeight);
+    const h = Math.max(120, canvas.clientHeight);
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
@@ -440,14 +433,12 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Background
-    ctx.fillStyle = '#070A10';
+    ctx.fillStyle = '#090A0D';
     ctx.fillRect(0, 0, w, h);
 
-    // Grid (dBFS horizontal lines + frequency ticks)
     const spanDb = Math.max(10, state.fftMaxDb - state.fftMinDb);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+    ctx.fillStyle = 'rgba(150, 156, 168, 0.72)';
     ctx.font = '10px JetBrains Mono, monospace';
     ctx.lineWidth = 1;
 
@@ -510,7 +501,6 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
         return Math.max(2, Math.min(h - 18, h - norm * (h - 20)));
       };
 
-      // Phosphor ghost curve
       if (state.phosphorPersistence && phosphorRef.current) {
         ctx.beginPath();
         for (let x = 0; x < w; x += 2) {
@@ -519,12 +509,11 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = 'rgba(34, 211, 238, 0.28)';
+        ctx.strokeStyle = 'rgba(59, 158, 255, 0.24)';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
 
-      // Peak hold trace
       if (state.peakHold && peakHoldRef.current) {
         ctx.beginPath();
         for (let x = 0; x < w; x += 2) {
@@ -533,12 +522,11 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.72)';
-        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+        ctx.lineWidth = 1.15;
         ctx.stroke();
       }
 
-      // Main FFT curve + fill gradient
       ctx.beginPath();
       for (let x = 0; x < w; x += 2) {
         const idx = binForX(x);
@@ -546,21 +534,20 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = '#3B9EFF';
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
       ctx.lineTo(w, h - 18);
       ctx.lineTo(0, h - 18);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, 'rgba(34, 211, 238, 0.32)');
-      grad.addColorStop(1, 'rgba(34, 211, 238, 0.02)');
+      grad.addColorStop(0, 'rgba(59, 158, 255, 0.24)');
+      grad.addColorStop(1, 'rgba(59, 158, 255, 0.01)');
       ctx.fillStyle = grad;
       ctx.fill();
     }
 
-    // VFO Passband overlays
     for (const vfo of state.vfos) {
       const fCenter = state.centerFreqHz + vfo.offsetHz;
       const xCenter = ((fCenter - viewLowHz) / state.viewBandwidthHz) * w;
@@ -568,35 +555,33 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
       const xLeft = xCenter - bwPx / 2;
       const isSelected = vfo.id === state.selectedVfoId;
 
-      ctx.fillStyle = isSelected ? 'rgba(34, 211, 238, 0.16)' : 'rgba(148, 163, 184, 0.12)';
+      ctx.fillStyle = isSelected ? 'rgba(59, 158, 255, 0.14)' : 'rgba(148, 163, 184, 0.09)';
       ctx.fillRect(xLeft, 0, bwPx, h);
 
       ctx.strokeStyle = vfo.color;
-      ctx.lineWidth = isSelected ? 1.8 : 1.1;
+      ctx.lineWidth = isSelected ? 1.5 : 1;
       ctx.beginPath();
       ctx.moveTo(xCenter, 0);
       ctx.lineTo(xCenter, h);
       ctx.stroke();
 
-      ctx.strokeStyle = isSelected ? 'rgba(34, 211, 238, 0.65)' : 'rgba(148, 163, 184, 0.4)';
+      ctx.strokeStyle = isSelected ? 'rgba(59, 158, 255, 0.55)' : 'rgba(148, 163, 184, 0.35)';
       ctx.strokeRect(xLeft, 0, bwPx, h);
 
-      // Badge
       const label = `${vfo.name} · ${vfo.mode}`;
-      ctx.fillStyle = isSelected ? '#082F49' : '#0F172A';
-      const pillW = ctx.measureText(label).width + 12;
+      ctx.fillStyle = '#111216';
+      const pillW = ctx.measureText(label).width + 10;
       const pillX = Math.max(4, Math.min(w - pillW - 4, xCenter - pillW / 2));
-      ctx.fillRect(pillX, 6, pillW, 18);
+      ctx.fillRect(pillX, 6, pillW, 17);
       ctx.strokeStyle = vfo.color;
-      ctx.strokeRect(pillX, 6, pillW, 18);
-      ctx.fillStyle = '#F8FAFC';
-      ctx.fillText(label, pillX + 6, 18);
+      ctx.strokeRect(pillX, 6, pillW, 17);
+      ctx.fillStyle = '#F1F3F5';
+      ctx.fillText(label, pillX + 5, 17.5);
     }
 
-    // Hover crosshair
     if (hoverFreqHz !== null && hoverFreqHz >= viewLowHz && hoverFreqHz <= viewHighHz) {
       const hx = ((hoverFreqHz - viewLowHz) / state.viewBandwidthHz) * w;
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(hx, 0);
@@ -726,102 +711,123 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
   const replayMax = Math.max(0, historyRef.current.length - 1);
 
   return (
-    <section className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-[#070A10] shadow-xl">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-[#0B1018] px-3 py-1.5 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 rounded bg-slate-800/80 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
-            <Sparkles className="h-3 w-3" />
+    <section className="flex flex-1 min-h-0 flex-col bg-[#090A0D]">
+      {/* Slim 32px Instrument Toolbar */}
+      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[#23262F] bg-[#111216] px-3 text-[11px] select-none">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="font-mono-tabular text-[10px] font-medium uppercase tracking-wider text-[#6E7685]">
             {rendererKind}
           </span>
-          <span className="font-mono-tabular text-[11px] text-slate-400">
+          <span className="font-mono-tabular text-[#969CA8] truncate">
             Span {(state.viewBandwidthHz / 1e6).toFixed(2)} MHz · Centro {(state.centerFreqHz / 1e6).toFixed(3)} MHz
           </span>
           {hoverFreqHz !== null && (
-            <span className="font-mono-tabular hidden sm:inline rounded bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300">
-              Cursor: {(hoverFreqHz / 1e6).toFixed(4)} MHz {hoverDb !== null ? `(${hoverDb.toFixed(1)} dB)` : ''}
+            <span className="font-mono-tabular hidden sm:inline text-[#CBD2DC]">
+              {(hoverFreqHz / 1e6).toFixed(4)} MHz {hoverDb !== null ? `${hoverDb.toFixed(1)} dB` : ''}
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* Colormap */}
+        <div className="flex items-center gap-1.5">
           <select
             value={state.colormap}
             onChange={(e) => onSetColormap(e.target.value as ColormapId)}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200 outline-none"
-            title="Paleta de color GPU del Waterfall"
+            className="h-6 rounded border border-[#23262F] bg-[#171920] px-1.5 text-[11px] text-[#E2E8F0] outline-none"
+            title="Mapa de color del Waterfall"
           >
-            <option value="inferno">Inferno Studio</option>
-            <option value="phosphor">Phosphor Cyan</option>
-            <option value="viridis">Viridis Pro</option>
-            <option value="classic">SDR++ Classic</option>
+            <option value="inferno">Inferno</option>
+            <option value="phosphor">Phosphor</option>
+            <option value="viridis">Viridis</option>
+            <option value="classic">Classic</option>
           </select>
 
           <button
             type="button"
             onClick={onTogglePhosphor}
-            className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+            className={`flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition ${
               state.phosphorPersistence
-                ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200'
-                : 'border-slate-800 bg-slate-900 text-slate-400'
+                ? 'border-[#3B9EFF]/50 bg-[#3B9EFF]/15 text-[#7CC4FF]'
+                : 'border-[#23262F] bg-[#171920] text-[#8C93A0] hover:text-white'
             }`}
-            title="Persistencia de fósforo tipo analizador de laboratorio"
+            title="Persistencia de fósforo"
           >
             <Flame className="h-3 w-3" />
-            Fósforo
+            <span>Fósforo</span>
           </button>
 
           <button
             type="button"
             onClick={onTogglePeakHold}
-            className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+            className={`flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition ${
               state.peakHold
-                ? 'border-amber-500/40 bg-amber-500/15 text-amber-200'
-                : 'border-slate-800 bg-slate-900 text-slate-400'
+                ? 'border-[#3B9EFF]/50 bg-[#3B9EFF]/15 text-[#7CC4FF]'
+                : 'border-[#23262F] bg-[#171920] text-[#8C93A0] hover:text-white'
             }`}
             title="Traza Peak Hold"
           >
             <Activity className="h-3 w-3" />
-            Peak
+            <span>Peak</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (showReplay) {
+                setShowReplay(false);
+                setReplayIndex(null);
+              } else {
+                setShowReplay(true);
+              }
+            }}
+            className={`flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition ${
+              showReplay || replayIndex !== null
+                ? 'border-[#3B9EFF]/50 bg-[#3B9EFF]/15 text-[#7CC4FF]'
+                : 'border-[#23262F] bg-[#171920] text-[#8C93A0] hover:text-white'
+            }`}
+            title="Mostrar barra de rebobinado Instant Replay"
+          >
+            <History className="h-3 w-3" />
+            <span>Replay</span>
+          </button>
+
+          <div className="h-3.5 w-px bg-[#23262F] mx-0.5" />
 
           <button
             type="button"
             onClick={() => onSetViewSpan(Math.max(25_000, state.viewBandwidthHz * 0.6), state.viewOffsetHz)}
-            className="rounded-lg border border-slate-800 bg-slate-900 p-1 text-slate-300 hover:bg-slate-800"
+            className="flex h-6 w-6 items-center justify-center rounded border border-[#23262F] bg-[#171920] text-[#969CA8] hover:text-white"
             title="Zoom in"
           >
-            <ZoomIn className="h-3.5 w-3.5" />
+            <ZoomIn className="h-3 w-3" />
           </button>
           <button
             type="button"
             onClick={() => onSetViewSpan(Math.min(state.sampleRateHz, state.viewBandwidthHz * 1.5), state.viewOffsetHz)}
-            className="rounded-lg border border-slate-800 bg-slate-900 p-1 text-slate-300 hover:bg-slate-800"
+            className="flex h-6 w-6 items-center justify-center rounded border border-[#23262F] bg-[#171920] text-[#969CA8] hover:text-white"
             title="Zoom out"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
+            <ZoomOut className="h-3 w-3" />
           </button>
           <button
             type="button"
             onClick={() => onSetViewSpan(state.sampleRateHz, 0)}
-            className="rounded-lg border border-slate-800 bg-slate-900 p-1 text-slate-300 hover:bg-slate-800"
+            className="flex h-6 w-6 items-center justify-center rounded border border-[#23262F] bg-[#171920] text-[#969CA8] hover:text-white"
             title="Restablecer zoom"
           >
-            <Maximize2 className="h-3.5 w-3.5" />
+            <Maximize2 className="h-3 w-3" />
           </button>
           <button
             type="button"
             onClick={() => onSetFftRange(-115, -15)}
-            className="rounded-lg border border-slate-800 bg-slate-900 p-1 text-slate-300 hover:bg-slate-800"
+            className="flex h-6 w-6 items-center justify-center rounded border border-[#23262F] bg-[#171920] text-[#969CA8] hover:text-white"
             title="Auto-rango dB"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3 w-3" />
           </button>
         </div>
       </div>
 
-      {/* Interactive FFT + Bandplan Ribbon + WebGL2 Waterfall */}
+      {/* FFT + Bandplan Ribbon + WebGL2 Waterfall */}
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
@@ -832,14 +838,14 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
           setHoverFreqHz(null);
         }}
         onWheel={handleWheel}
-        className="relative flex flex-1 cursor-crosshair flex-col select-none"
+        className="relative flex flex-1 min-h-0 cursor-crosshair flex-col select-none"
       >
-        <div className={`relative w-full ${compact ? 'h-36 sm:h-40' : 'h-44 sm:h-48'}`}>
-          <canvas ref={fftCanvasRef} className="h-full w-full block" />
+        <div className={`relative w-full shrink-0 ${compact ? 'h-32' : 'h-44'}`}>
+          <canvas ref={fftCanvasRef} className="block h-full w-full" />
         </div>
 
-        {/* Composable Bandplan Ribbon (2 non-overlapping lanes) */}
-        <div className="relative h-11 border-y border-slate-800/80 bg-[#0A0F18] overflow-hidden">
+        {/* Matte 2-lane Non-Overlapping Bandplan Ribbon */}
+        <div className="relative h-10 shrink-0 border-y border-[#23262F] bg-[#111216] overflow-hidden">
           {packedBands.map(({ band, leftPct, widthPct, lane }) => (
             <button
               key={`${band.packId}-${band.id}`}
@@ -851,65 +857,59 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
               style={{
                 left: `${leftPct}%`,
                 width: `${widthPct}%`,
-                top: lane === 0 ? '2px' : '22px',
-                height: '18px',
-                borderColor: band.packColor,
-                backgroundColor: `${band.packColor}22`,
+                top: lane === 0 ? '2px' : '20px',
+                height: '17px',
+                borderLeftColor: band.packColor,
               }}
               title={`${band.name} (${band.packName}) · Click para sintonizar`}
-              className="absolute flex items-center justify-center overflow-hidden rounded border px-1.5 text-[10px] font-semibold text-white transition hover:brightness-125"
+              className="absolute flex items-center overflow-hidden rounded-r border border-[#23262F] border-l-2 bg-[#161820] px-1.5 text-[10px] font-medium text-[#CBD2DC] transition hover:bg-[#1E212B] hover:text-white"
             >
               <span className="truncate">{band.shortLabel}</span>
             </button>
           ))}
           {packedBands.length === 0 && (
-            <div className="flex h-full items-center justify-center text-[10px] text-slate-500">
-              Sin bandas mapeadas en este tramo — abre Mapas o busca con Ctrl+K
+            <div className="flex h-full items-center justify-center text-[10px] text-[#5E6472]">
+              Sin bandas configuradas en este tramo — pulsa ⌘K o abre Mapas
             </div>
           )}
         </div>
 
-        {/* WebGL2 Waterfall */}
-        <div className={`relative w-full bg-[#05070C] ${compact ? 'min-h-[140px] h-36' : 'min-h-[190px] flex-1'}`}>
-          <canvas ref={wfCanvasRef} className="h-full w-full block" />
+        {/* GPU Waterfall */}
+        <div className={`relative w-full flex-1 bg-[#07080B] ${compact ? 'min-h-[120px]' : 'min-h-[160px]'}`}>
+          <canvas ref={wfCanvasRef} className="block h-full w-full" />
         </div>
       </div>
 
-      {/* Instant Replay Time-Scrubber */}
-      <div className="flex items-center justify-between gap-3 border-t border-slate-800/80 bg-[#0A0F18] px-3 py-1.5 text-[11px]">
-        <div className="flex items-center gap-1.5 text-slate-400">
-          <History className="h-3.5 w-3.5 text-cyan-400" />
-          <span className="font-semibold text-slate-300">Instant Replay</span>
-          <span className="hidden sm:inline text-slate-500">(rebobina señales breves sin perder el foco)</span>
+      {/* Collapsible Instant Replay Scrubber */}
+      {(showReplay || replayIndex !== null) && (
+        <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-[#23262F] bg-[#111216] px-3 text-[11px]">
+          <span className="font-medium text-[#969CA8]">Instant Replay</span>
+          <div className="flex flex-1 items-center gap-2 max-w-lg">
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, replayMax)}
+              value={replayIndex ?? replayMax}
+              onChange={(e) => {
+                const v = parseInt(e.target.value, 10);
+                setReplayIndex(v >= replayMax ? null : v);
+              }}
+              className="flex-1"
+            />
+            {replayIndex !== null ? (
+              <button
+                type="button"
+                onClick={() => setReplayIndex(null)}
+                className="rounded border border-[#3B9EFF]/40 bg-[#3B9EFF]/15 px-2 py-0.5 text-[10px] font-medium text-[#7CC4FF]"
+              >
+                Live
+              </button>
+            ) : (
+              <span className="font-mono-tabular text-[10px] text-[#6E7685]">LIVE</span>
+            )}
+          </div>
         </div>
-
-        <div className="flex flex-1 items-center gap-2 max-w-md">
-          <input
-            type="range"
-            min={0}
-            max={Math.max(1, replayMax)}
-            value={replayIndex ?? replayMax}
-            onChange={(e) => {
-              const v = parseInt(e.target.value, 10);
-              setReplayIndex(v >= replayMax ? null : v);
-            }}
-            className="h-1 flex-1 accent-cyan-400"
-          />
-          {replayIndex !== null ? (
-            <button
-              type="button"
-              onClick={() => setReplayIndex(null)}
-              className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/30"
-            >
-              Volver a Live
-            </button>
-          ) : (
-            <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-              LIVE
-            </span>
-          )}
-        </div>
-      </div>
+      )}
     </section>
   );
 };

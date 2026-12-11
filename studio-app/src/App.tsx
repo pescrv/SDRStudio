@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Antenna, Compass, MapPin } from 'lucide-react';
 import {
   findBandsAtFrequency,
   loadBuiltInBandplans,
@@ -7,7 +6,6 @@ import {
   mergeActiveBands,
   saveCustomBandplans,
 } from '@/rf/bandplanLoader';
-import { getAntennaById, getLocationById } from '@/rf/antennaPhysics';
 import { evaluateRfCoach } from '@/rf/rfCoach';
 import type {
   AntennaDef,
@@ -17,23 +15,22 @@ import type {
   DemodMode,
   ResolvedBand,
 } from '@/rf/types';
+import type { DecoderId, DecoderPreset } from '@/decoders/types';
 import { SdrppBridgeClient } from '@/engine/SdrppBridgeClient';
 import { WebAudioMonitor, generateSyntheticFft } from '@/engine/SyntheticRfEngine';
 import type { ColormapId, EngineMode, FftFrame, StudioState, VfoState, WorkspaceTab } from '@/engine/types';
 import { TopBar } from '@/components/TopBar';
-import { RfCoachBar } from '@/components/RfCoachBar';
+import { StatusBar } from '@/components/StatusBar';
 import { SpectrumWaterfall } from '@/components/SpectrumWaterfall';
 import { ControlDock } from '@/components/ControlDock';
 import { BandplanManagerModal } from '@/components/BandplanManagerModal';
 import { CommandPalette } from '@/components/CommandPalette';
-import type { DecoderId, DecoderPreset } from '@/decoders/types';
 import { DecodersHub } from '@/components/decoders/DecodersHub';
 import { SignalInspectorCard } from '@/components/learning/SignalInspectorCard';
 import { AntennaLab } from '@/components/learning/AntennaLab';
 import { DspXrayPanel } from '@/components/learning/DspXrayPanel';
-import { RadioQuests } from '@/components/learning/RadioQuests';
 
-const VFO_PALETTE = ['#22D3EE', '#F59E0B', '#A78BFA', '#34D399', '#FB7185'];
+const VFO_PALETTE = ['#3B9EFF', '#F59E0B', '#A78BFA', '#34D399', '#FB7185'];
 
 const INITIAL_STATE: StudioState = {
   engineMode: 'sandbox',
@@ -66,7 +63,7 @@ const INITIAL_STATE: StudioState = {
       offsetHz: 0,
       bandwidthHz: 12_500,
       mode: 'NFM',
-      color: '#22D3EE',
+      color: '#3B9EFF',
       squelchEnabled: true,
       squelchDb: -75,
       deemphasisUs: 50,
@@ -103,6 +100,8 @@ export const App: React.FC = () => {
   const [state, setState] = useState<StudioState>(INITIAL_STATE);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('explorer');
   const [activeDecoderId, setActiveDecoderId] = useState<DecoderId>('adsb');
+  const [showDecoderSpectrum, setShowDecoderSpectrum] = useState(false);
+  const [showAcademySpectrum, setShowAcademySpectrum] = useState(false);
   const [latestFrame, setLatestFrame] = useState<FftFrame | null>(null);
   const [bandplanModalOpen, setBandplanModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -117,6 +116,10 @@ export const App: React.FC = () => {
   );
 
   const activeBands = useMemo(() => mergeActiveBands(allPacks, enabledPackIds), [allPacks, enabledPackIds]);
+  const activePackCodes = useMemo(
+    () => allPacks.filter((p) => enabledPackIds.has(p.id)).map((p) => p.code),
+    [allPacks, enabledPackIds]
+  );
 
   const activeVfo = state.vfos.find((v) => v.id === state.selectedVfoId) ?? state.vfos[0];
   const tunedFreqHz = state.centerFreqHz + (activeVfo?.offsetHz ?? 0);
@@ -167,7 +170,6 @@ export const App: React.FC = () => {
   const stateRef = useRef<StudioState>(state);
   stateRef.current = state;
 
-  // Global Ctrl+K / Cmd+K shortcut
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -179,7 +181,6 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Bridge WebSocket instance
   useEffect(() => {
     const client = new SdrppBridgeClient({
       onStatus: (bridgeStatus, bridgeError) => {
@@ -250,7 +251,6 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Synthetic RF engine tick (~30 fps)
   useEffect(() => {
     if (state.engineMode !== 'sandbox' || !state.running) return;
     const timer = window.setInterval(() => {
@@ -269,7 +269,6 @@ export const App: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [state.engineMode, state.running]);
 
-  // Web Audio Monitor sync
   useEffect(() => {
     const squelched = activeVfo.squelchEnabled && state.signalPeakDb < activeVfo.squelchDb;
     audioRef.current.update(
@@ -281,7 +280,6 @@ export const App: React.FC = () => {
     );
   }, [activeVfo.mode, activeVfo.squelchDb, activeVfo.squelchEnabled, state.audioEnabled, state.audioVolume, state.running, state.signalPeakDb, state.snrDb]);
 
-  // IQ Recording timer
   useEffect(() => {
     if (!state.recording) return;
     const id = window.setInterval(() => {
@@ -290,7 +288,6 @@ export const App: React.FC = () => {
     return () => window.clearInterval(id);
   }, [state.recording]);
 
-  // Pre-seed initial waterfall history on startup or when center frequency jumps in sandbox mode
   const seedFrames = useMemo<FftFrame[]>(() => {
     if (state.engineMode !== 'sandbox') return [];
     const baseState = stateRef.current;
@@ -324,7 +321,6 @@ export const App: React.FC = () => {
           };
         }
 
-        // Re-center waterfall neatly on new band
         return {
           ...prev,
           centerFreqHz: freq,
@@ -474,11 +470,40 @@ export const App: React.FC = () => {
     });
   };
 
-  const currentAntenna = getAntennaById(state.antennaId);
-  const currentLocation = getLocationById(state.locationId);
+  const renderSpectrum = (compact: boolean) => (
+    <SpectrumWaterfall
+      state={state}
+      latestFrame={latestFrame}
+      seedFrames={seedFrames}
+      compact={compact}
+      activeBands={activeBands}
+      onTuneVfo={handleTuneVfo}
+      onSetVfoBandwidth={(vfoId, bwHz) => {
+        setState((prev) => ({
+          ...prev,
+          vfos: prev.vfos.map((v) => (v.id === vfoId ? { ...v, bandwidthHz: bwHz } : v)),
+        }));
+        sendBridgeIfConnected('vfo.setBandwidth', { vfo: vfoId, bandwidth: bwHz });
+      }}
+      onSelectVfo={(selectedVfoId) => setState((prev) => ({ ...prev, selectedVfoId }))}
+      onSelectBand={(band) => handleSelectBand(band, false)}
+      onSetViewSpan={(viewBandwidthHz, viewOffsetHz) =>
+        setState((prev) => ({ ...prev, viewBandwidthHz, viewOffsetHz }))
+      }
+      onSetColormap={(colormap: ColormapId) => setState((prev) => ({ ...prev, colormap }))}
+      onTogglePhosphor={() =>
+        setState((prev) => ({ ...prev, phosphorPersistence: !prev.phosphorPersistence }))
+      }
+      onTogglePeakHold={() => setState((prev) => ({ ...prev, peakHold: !prev.peakHold }))}
+      onSetFftRange={(fftMinDb, fftMaxDb) => {
+        setState((prev) => ({ ...prev, fftMinDb, fftMaxDb }));
+        sendBridgeIfConnected('fft.setRange', { min: fftMinDb, max: fftMaxDb });
+      }}
+    />
+  );
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#080B11] text-slate-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#090A0D] text-[#F1F3F5]">
       <TopBar
         state={state}
         activeTab={activeTab}
@@ -497,50 +522,45 @@ export const App: React.FC = () => {
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
-      <RfCoachBar diagnostics={diagnostics} onApplyFix={handleApplyFix} />
+      {/* Edge-to-Edge Main Workspace + Right Inspector Rail */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <main className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
+          {activeTab === 'explorer' && (
+            <>
+              {renderSpectrum(false)}
+              <SignalInspectorCard
+                frequencyHz={tunedFreqHz}
+                activeBand={activeBand}
+                nearestBand={nearestBand}
+                onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
+                onJumpToBand={(band) => handleSelectBand(band, false)}
+              />
+            </>
+          )}
 
-      <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-3 p-3">
-        {/* Compact physical RF strip so users always see mounted Antenna/Polarization/Location */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-[#0B1018]/80 px-3 py-1.5 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-1.5 text-slate-300">
-              <Antenna className="h-3.5 w-3.5 text-cyan-400" />
-              <strong className="text-white">{currentAntenna.shortName}</strong>
-            </span>
-            <span className="flex items-center gap-1 text-slate-300">
-              <Compass className="h-3.5 w-3.5 text-amber-400" />
-              Polarización: <strong className="uppercase text-amber-300">{state.rxPolarization}</strong>
-            </span>
-            <span className="flex items-center gap-1 text-slate-300">
-              <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-              {currentLocation.shortName} ({state.antennaHeightM} m)
-            </span>
-          </div>
+          {activeTab === 'pro' && (
+            <>
+              {renderSpectrum(true)}
+              <div className="shrink-0 border-t border-[#23262F] bg-[#0D0E12] p-3">
+                <DspXrayPanel state={state} />
+              </div>
+              <SignalInspectorCard
+                frequencyHz={tunedFreqHz}
+                activeBand={activeBand}
+                nearestBand={nearestBand}
+                onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
+                onJumpToBand={(band) => handleSelectBand(band, false)}
+              />
+            </>
+          )}
 
-          <div className="flex items-center gap-3 text-[11px]">
-            <span className="font-mono-tabular text-slate-400">
-              Pico: <strong className="text-white">{state.signalPeakDb} dBFS</strong> · Ruido:{' '}
-              <strong className="text-slate-300">{state.noiseFloorDb} dBFS</strong>
-            </span>
-            {activeTab !== 'academy' && (
-              <button
-                type="button"
-                onClick={() => setActiveTab('academy')}
-                className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-0.5 font-semibold text-amber-200 hover:bg-amber-500/20"
-              >
-                Abrir Lab Antenas & λ
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Main Workspace Split */}
-        <div className="flex flex-1 flex-col gap-3 lg:flex-row">
-          <div className="flex min-w-0 flex-1 flex-col gap-3">
-            {activeTab === 'decoders' && (
+          {activeTab === 'decoders' && (
+            <>
               <DecodersHub
                 state={state}
                 activeDecoderId={activeDecoderId}
+                showSpectrumStrip={showDecoderSpectrum}
+                onToggleSpectrumStrip={() => setShowDecoderSpectrum((v) => !v)}
                 onSelectDecoder={handleSelectDecoder}
                 onToggleNativeDecoder={(instance, enabled) => {
                   setState((prev) => ({
@@ -552,10 +572,18 @@ export const App: React.FC = () => {
                   sendBridgeIfConnected('decoders.setEnabled', { instance, enabled });
                 }}
               />
-            )}
+              {showDecoderSpectrum && (
+                <div className="flex h-64 shrink-0 flex-col border-t border-[#23262F]">
+                  {renderSpectrum(true)}
+                </div>
+              )}
+            </>
+          )}
 
-            {activeTab === 'academy' && (
+          {activeTab === 'academy' && (
+            <>
               <AntennaLab
+                state={state}
                 frequencyHz={tunedFreqHz}
                 activeBand={activeBand}
                 antennaId={state.antennaId}
@@ -564,7 +592,25 @@ export const App: React.FC = () => {
                 antennaHeightM={state.antennaHeightM}
                 coaxId={state.coaxId}
                 coaxLengthM={state.coaxLengthM}
-                onTuneFreq={handleTuneActive}
+                showSpectrumStrip={showAcademySpectrum}
+                onToggleSpectrumStrip={() => setShowAcademySpectrum((v) => !v)}
+                onTuneFreq={(freqHz, mode, bwHz) => {
+                  handleTuneActive(freqHz);
+                  if (mode || bwHz) {
+                    setState((prev) => ({
+                      ...prev,
+                      vfos: prev.vfos.map((v) =>
+                        v.id === prev.selectedVfoId
+                          ? {
+                              ...v,
+                              mode: mode ?? v.mode,
+                              bandwidthHz: bwHz ?? v.bandwidthHz,
+                            }
+                          : v
+                      ),
+                    }));
+                  }
+                }}
                 onSelectAntenna={(antennaId, defaultPol) =>
                   setState((prev) => ({ ...prev, antennaId, rxPolarization: defaultPol }))
                 }
@@ -575,193 +621,138 @@ export const App: React.FC = () => {
                 onSetHeight={(antennaHeightM) => setState((prev) => ({ ...prev, antennaHeightM }))}
                 onSetCoax={(coaxId, coaxLengthM) => setState((prev) => ({ ...prev, coaxId, coaxLengthM }))}
               />
-            )}
+              {showAcademySpectrum && (
+                <div className="flex h-64 shrink-0 flex-col border-t border-[#23262F]">
+                  {renderSpectrum(true)}
+                </div>
+              )}
+            </>
+          )}
+        </main>
 
-            <SpectrumWaterfall
-              state={state}
-              latestFrame={latestFrame}
-              seedFrames={seedFrames}
-              compact={activeTab === 'decoders' || activeTab === 'academy' || activeTab === 'pro'}
-              activeBands={activeBands}
-              onTuneVfo={handleTuneVfo}
-              onSetVfoBandwidth={(vfoId, bwHz) => {
-                setState((prev) => ({
-                  ...prev,
-                  vfos: prev.vfos.map((v) => (v.id === vfoId ? { ...v, bandwidthHz: bwHz } : v)),
-                }));
-                sendBridgeIfConnected('vfo.setBandwidth', { vfo: vfoId, bandwidth: bwHz });
-              }}
-              onSelectVfo={(selectedVfoId) => setState((prev) => ({ ...prev, selectedVfoId }))}
-              onSelectBand={(band) => handleSelectBand(band, false)}
-              onSetViewSpan={(viewBandwidthHz, viewOffsetHz) =>
-                setState((prev) => ({ ...prev, viewBandwidthHz, viewOffsetHz }))
+        <ControlDock
+          state={state}
+          activeTab={activeTab}
+          onSetDemodMode={(mode: DemodMode) => {
+            setState((prev) => ({
+              ...prev,
+              vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, mode } : v)),
+            }));
+            sendBridgeIfConnected('radio.setMode', { mode });
+          }}
+          onSetBandwidth={(bandwidthHz) => {
+            setState((prev) => ({
+              ...prev,
+              vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, bandwidthHz } : v)),
+            }));
+            sendBridgeIfConnected('radio.setBandwidth', { bandwidth: bandwidthHz });
+          }}
+          onSetStep={(stepHz) => setState((prev) => ({ ...prev, stepHz }))}
+          onSetSquelch={(enabled, db) => {
+            setState((prev) => ({
+              ...prev,
+              vfos: prev.vfos.map((v) =>
+                v.id === prev.selectedVfoId ? { ...v, squelchEnabled: enabled, squelchDb: db } : v
+              ),
+            }));
+            sendBridgeIfConnected('radio.setSquelch', { level: db });
+          }}
+          onSetDeemphasis={(us) =>
+            setState((prev) => ({
+              ...prev,
+              vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, deemphasisUs: us } : v)),
+            }))
+          }
+          onToggleNotch={() =>
+            setState((prev) => ({
+              ...prev,
+              vfos: prev.vfos.map((v) =>
+                v.id === prev.selectedVfoId ? { ...v, notchEnabled: !v.notchEnabled } : v
+              ),
+            }))
+          }
+          onSetGain={(rfGainDb) => setState((prev) => ({ ...prev, rfGainDb }))}
+          onToggleAgc={() => setState((prev) => ({ ...prev, agcEnabled: !prev.agcEnabled }))}
+          onToggleFmNotch={() => setState((prev) => ({ ...prev, fmNotchEnabled: !prev.fmNotchEnabled }))}
+          onSetSampleRate={(sampleRateHz) =>
+            setState((prev) => ({ ...prev, sampleRateHz, viewBandwidthHz: sampleRateHz, viewOffsetHz: 0 }))
+          }
+          onSetFftSize={(fftSize) => setState((prev) => ({ ...prev, fftSize }))}
+          onSetFftRange={(fftMinDb, fftMaxDb) => {
+            setState((prev) => ({ ...prev, fftMinDb, fftMaxDb }));
+            sendBridgeIfConnected('fft.setRange', { min: fftMinDb, max: fftMaxDb });
+          }}
+          onAddVfo={() => {
+            setState((prev) => {
+              const idx = prev.vfos.length;
+              const newVfo: VfoState = {
+                id: `vfo-${Date.now()}`,
+                name: `VFO ${idx + 1}`,
+                offsetHz: ((idx % 2 === 0 ? 1 : -1) * prev.viewBandwidthHz) / 6,
+                bandwidthHz: 12_500,
+                mode: 'NFM',
+                color: VFO_PALETTE[idx % VFO_PALETTE.length],
+                squelchEnabled: true,
+                squelchDb: -75,
+                deemphasisUs: 50,
+                notchEnabled: false,
+                notchOffsetHz: 0,
+              };
+              return {
+                ...prev,
+                vfos: [...prev.vfos, newVfo],
+                selectedVfoId: newVfo.id,
+              };
+            });
+          }}
+          onSelectVfo={(selectedVfoId) => setState((prev) => ({ ...prev, selectedVfoId }))}
+          onRemoveVfo={(vfoId) => {
+            setState((prev) => {
+              const remaining = prev.vfos.filter((v) => v.id !== vfoId);
+              if (remaining.length === 0) return prev;
+              return {
+                ...prev,
+                vfos: remaining,
+                selectedVfoId: prev.selectedVfoId === vfoId ? remaining[0].id : prev.selectedVfoId,
+              };
+            });
+          }}
+          onToggleRecord={() => {
+            setState((prev) => {
+              if (!prev.recording) {
+                return { ...prev, recording: true, recordingSeconds: 0, lastRecordingSummary: null };
               }
-              onSetColormap={(colormap: ColormapId) => setState((prev) => ({ ...prev, colormap }))}
-              onTogglePhosphor={() =>
-                setState((prev) => ({ ...prev, phosphorPersistence: !prev.phosphorPersistence }))
-              }
-              onTogglePeakHold={() => setState((prev) => ({ ...prev, peakHold: !prev.peakHold }))}
-              onSetFftRange={(fftMinDb, fftMaxDb) => {
-                setState((prev) => ({ ...prev, fftMinDb, fftMaxDb }));
-                sendBridgeIfConnected('fft.setRange', { min: fftMinDb, max: fftMaxDb });
-              }}
-            />
+              const mb = ((prev.recordingSeconds * prev.sampleRateHz * 8) / (1024 * 1024)).toFixed(1);
+              return {
+                ...prev,
+                recording: false,
+                lastRecordingSummary: `Baseband guardado (${prev.recordingSeconds}s @ ${(prev.centerFreqHz / 1e6).toFixed(3)} MHz, ~${mb} MB)`,
+              };
+            });
+          }}
+          onSetBridgeUrl={(bridgeUrl) => setState((prev) => ({ ...prev, bridgeUrl }))}
+          onConnectBridge={() => {
+            setState((prev) => ({ ...prev, engineMode: 'bridge' }));
+            bridgeRef.current?.connect(stateRef.current.bridgeUrl);
+          }}
+          onDisconnectBridge={() => {
+            bridgeRef.current?.disconnect();
+            setState((prev) => ({ ...prev, engineMode: 'sandbox' }));
+          }}
+          onSelectSource={(selectedSource) => {
+            setState((prev) => ({ ...prev, selectedSource }));
+            sendBridgeIfConnected('source.select', { name: selectedSource });
+          }}
+        />
+      </div>
 
-            {activeTab === 'pro' && <DspXrayPanel state={state} />}
-
-            {activeTab !== 'decoders' && (
-              <SignalInspectorCard
-                frequencyHz={tunedFreqHz}
-                activeBand={activeBand}
-                nearestBand={nearestBand}
-                onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
-                onJumpToBand={(band) => handleSelectBand(band, false)}
-              />
-            )}
-
-            {activeTab === 'academy' && (
-              <>
-                <DspXrayPanel state={state} />
-                <RadioQuests
-                  state={state}
-                  onQuickJump={(freqHz, mode, bwHz) => {
-                    handleTuneActive(freqHz);
-                    if (mode || bwHz) {
-                      setState((prev) => ({
-                        ...prev,
-                        vfos: prev.vfos.map((v) =>
-                          v.id === prev.selectedVfoId
-                            ? {
-                                ...v,
-                                mode: mode ?? v.mode,
-                                bandwidthHz: bwHz ?? v.bandwidthHz,
-                              }
-                            : v
-                        ),
-                      }));
-                    }
-                  }}
-                />
-              </>
-            )}
-          </div>
-
-          <ControlDock
-            state={state}
-            activeTab={activeTab}
-            onSetDemodMode={(mode: DemodMode) => {
-              setState((prev) => ({
-                ...prev,
-                vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, mode } : v)),
-              }));
-              sendBridgeIfConnected('radio.setMode', { mode });
-            }}
-            onSetBandwidth={(bandwidthHz) => {
-              setState((prev) => ({
-                ...prev,
-                vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, bandwidthHz } : v)),
-              }));
-              sendBridgeIfConnected('radio.setBandwidth', { bandwidth: bandwidthHz });
-            }}
-            onSetStep={(stepHz) => setState((prev) => ({ ...prev, stepHz }))}
-            onSetSquelch={(enabled, db) => {
-              setState((prev) => ({
-                ...prev,
-                vfos: prev.vfos.map((v) =>
-                  v.id === prev.selectedVfoId ? { ...v, squelchEnabled: enabled, squelchDb: db } : v
-                ),
-              }));
-              sendBridgeIfConnected('radio.setSquelch', { level: db });
-            }}
-            onSetDeemphasis={(us) =>
-              setState((prev) => ({
-                ...prev,
-                vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, deemphasisUs: us } : v)),
-              }))
-            }
-            onToggleNotch={() =>
-              setState((prev) => ({
-                ...prev,
-                vfos: prev.vfos.map((v) =>
-                  v.id === prev.selectedVfoId ? { ...v, notchEnabled: !v.notchEnabled } : v
-                ),
-              }))
-            }
-            onSetGain={(rfGainDb) => setState((prev) => ({ ...prev, rfGainDb }))}
-            onToggleAgc={() => setState((prev) => ({ ...prev, agcEnabled: !prev.agcEnabled }))}
-            onToggleFmNotch={() => setState((prev) => ({ ...prev, fmNotchEnabled: !prev.fmNotchEnabled }))}
-            onSetSampleRate={(sampleRateHz) =>
-              setState((prev) => ({ ...prev, sampleRateHz, viewBandwidthHz: sampleRateHz, viewOffsetHz: 0 }))
-            }
-            onSetFftSize={(fftSize) => setState((prev) => ({ ...prev, fftSize }))}
-            onSetFftRange={(fftMinDb, fftMaxDb) => {
-              setState((prev) => ({ ...prev, fftMinDb, fftMaxDb }));
-              sendBridgeIfConnected('fft.setRange', { min: fftMinDb, max: fftMaxDb });
-            }}
-            onAddVfo={() => {
-              setState((prev) => {
-                const idx = prev.vfos.length;
-                const newVfo: VfoState = {
-                  id: `vfo-${Date.now()}`,
-                  name: `VFO ${idx + 1}`,
-                  offsetHz: ((idx % 2 === 0 ? 1 : -1) * prev.viewBandwidthHz) / 6,
-                  bandwidthHz: 12_500,
-                  mode: 'NFM',
-                  color: VFO_PALETTE[idx % VFO_PALETTE.length],
-                  squelchEnabled: true,
-                  squelchDb: -75,
-                  deemphasisUs: 50,
-                  notchEnabled: false,
-                  notchOffsetHz: 0,
-                };
-                return {
-                  ...prev,
-                  vfos: [...prev.vfos, newVfo],
-                  selectedVfoId: newVfo.id,
-                };
-              });
-            }}
-            onSelectVfo={(selectedVfoId) => setState((prev) => ({ ...prev, selectedVfoId }))}
-            onRemoveVfo={(vfoId) => {
-              setState((prev) => {
-                const remaining = prev.vfos.filter((v) => v.id !== vfoId);
-                if (remaining.length === 0) return prev;
-                return {
-                  ...prev,
-                  vfos: remaining,
-                  selectedVfoId: prev.selectedVfoId === vfoId ? remaining[0].id : prev.selectedVfoId,
-                };
-              });
-            }}
-            onToggleRecord={() => {
-              setState((prev) => {
-                if (!prev.recording) {
-                  return { ...prev, recording: true, recordingSeconds: 0, lastRecordingSummary: null };
-                }
-                const mb = ((prev.recordingSeconds * prev.sampleRateHz * 8) / (1024 * 1024)).toFixed(1);
-                return {
-                  ...prev,
-                  recording: false,
-                  lastRecordingSummary: `Baseband guardado (${prev.recordingSeconds}s @ ${(prev.centerFreqHz / 1e6).toFixed(3)} MHz, ~${mb} MB IQ float32)`,
-                };
-              });
-            }}
-            onSetBridgeUrl={(bridgeUrl) => setState((prev) => ({ ...prev, bridgeUrl }))}
-            onConnectBridge={() => {
-              setState((prev) => ({ ...prev, engineMode: 'bridge' }));
-              bridgeRef.current?.connect(stateRef.current.bridgeUrl);
-            }}
-            onDisconnectBridge={() => {
-              bridgeRef.current?.disconnect();
-              setState((prev) => ({ ...prev, engineMode: 'sandbox' }));
-            }}
-            onSelectSource={(selectedSource) => {
-              setState((prev) => ({ ...prev, selectedSource }));
-              sendBridgeIfConnected('source.select', { name: selectedSource });
-            }}
-          />
-        </div>
-      </main>
+      <StatusBar
+        state={state}
+        diagnostics={diagnostics}
+        activePackCodes={activePackCodes}
+        onApplyFix={handleApplyFix}
+        onOpenAntennaLab={() => setActiveTab('academy')}
+      />
 
       <BandplanManagerModal
         open={bandplanModalOpen}

@@ -1,15 +1,6 @@
-import React from 'react';
-import {
-  Antenna,
-  BookOpen,
-  Compass,
-  Lightbulb,
-  MapPin,
-  Radio,
-  Sparkles,
-  Wand2,
-} from 'lucide-react';
-import type { AntennaId, DemodMode, PolarizationType, ResolvedBand } from '@/rf/types';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import type { DemodMode, PolarizationType, ResolvedBand } from '@/rf/types';
 
 interface SignalInspectorCardProps {
   frequencyHz: number;
@@ -20,11 +11,11 @@ interface SignalInspectorCardProps {
 }
 
 const POL_LABEL: Record<PolarizationType, string> = {
-  vertical: 'Vertical (V)',
-  horizontal: 'Horizontal (H)',
-  rhcp: 'Circular Derecha (RHCP)',
-  lhcp: 'Circular Izquierda (LHCP)',
-  mixed: 'Mixta / Variable',
+  vertical: 'Vertical',
+  horizontal: 'Horizontal',
+  rhcp: 'RHCP Circular',
+  lhcp: 'LHCP Circular',
+  mixed: 'Mixta',
 };
 
 export const SignalInspectorCard: React.FC<SignalInspectorCardProps> = ({
@@ -34,133 +25,99 @@ export const SignalInspectorCard: React.FC<SignalInspectorCardProps> = ({
   onApplyBandPreset,
   onJumpToBand,
 }) => {
+  const [expanded, setExpanded] = useState(false);
+
   if (!activeBand) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-[#0B1018] p-4 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-bold text-slate-200">
-            <Compass className="h-4 w-4 text-cyan-400" />
-            <span>Explorador de Señal ({(frequencyHz / 1e6).toFixed(4)} MHz)</span>
-          </div>
-          {nearestBand && (
-            <button
-              type="button"
-              onClick={() => onJumpToBand(nearestBand)}
-              className="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/30"
-            >
-              Ir a banda cercana: {nearestBand.shortLabel}
-            </button>
-          )}
-        </div>
-        <p className="mt-2 text-slate-400">
-          Esta frecuencia no coincide con ninguna banda de tus mapas activos. Activa más regiones/temáticas en{' '}
-          <strong className="text-slate-200">Mapas</strong> o usa <strong className="text-slate-200">Ctrl+K</strong> para
-          saltar a una banda interesante.
-        </p>
+      <div className="flex h-9 shrink-0 items-center justify-between border-t border-[#23262F] bg-[#111216] px-3 text-xs text-[#8C93A0]">
+        <span className="truncate">
+          Frecuencia {(frequencyHz / 1e6).toFixed(4)} MHz sin banda asignada en tus mapas activos
+        </span>
+        {nearestBand && (
+          <button
+            type="button"
+            onClick={() => onJumpToBand(nearestBand)}
+            className="rounded border border-[#23262F] bg-[#171920] px-2 py-0.5 text-[11px] font-medium text-[#CBD2DC] hover:bg-[#20232C] hover:text-white"
+          >
+            Ir a {nearestBand.shortLabel}
+          </button>
+        )}
       </div>
     );
   }
 
-  const diffColor =
-    activeBand.learning.difficulty === 'beginner'
-      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-      : activeBand.learning.difficulty === 'intermediate'
-        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-        : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-
   const modeBadge: DemodMode = activeBand.recommended.mode;
-  const primaryAntenna = (activeBand.rfProfile.recommendedAntennas[0] ?? 'quarter-wave') as AntennaId;
 
   return (
-    <div className="rounded-2xl border border-slate-800/90 bg-[#0B1018] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: activeBand.packColor }} />
-            <h3 className="text-sm font-bold text-white">{activeBand.name}</h3>
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300">
-              {activeBand.packCode}
-            </span>
-            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${diffColor}`}>
-              {activeBand.learning.difficulty}
-            </span>
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-300">{activeBand.learning.summary}</p>
+    <div className="shrink-0 border-t border-[#23262F] bg-[#111216]">
+      {/* Collapsed 36px summary strip */}
+      <div className="flex h-9 items-center justify-between gap-3 px-3 text-xs">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: activeBand.packColor }} />
+          <span className="truncate font-medium text-[#F1F3F5]">{activeBand.name}</span>
+          <span className="font-mono-tabular hidden sm:inline text-[11px] text-[#7B8393]">
+            {activeBand.packCode} · {modeBadge} · {POL_LABEL[activeBand.rfProfile.polarization]}
+          </span>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => onApplyBandPreset(activeBand, false)}
-            className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25"
+            className="h-6 rounded border border-[#23262F] bg-[#171920] px-2 text-[11px] font-medium text-[#CBD2DC] transition hover:bg-[#20232C] hover:text-white"
           >
-            <Wand2 className="h-3.5 w-3.5" />
-            Configurar VFO ({modeBadge})
+            Aplicar ({modeBadge})
           </button>
           <button
             type="button"
             onClick={() => onApplyBandPreset(activeBand, true)}
-            className="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
-            title={`También monta antena ${primaryAntenna} y ajusta polarización`}
+            className="hidden md:inline-flex h-6 items-center rounded border border-[#23262F] bg-[#171920] px-2 text-[11px] font-medium text-[#CBD2DC] transition hover:bg-[#20232C] hover:text-white"
           >
-            <Antenna className="h-3.5 w-3.5" />
-            VFO + Antena ideal
+            + Antena ideal
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((e) => !e)}
+            className="flex h-6 items-center gap-1 rounded border border-[#23262F] bg-[#171920] px-2 text-[11px] text-[#969CA8] hover:bg-[#20232C] hover:text-white"
+          >
+            <span>Guía</span>
+            {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
           </button>
         </div>
       </div>
 
-      <div className="mt-3 grid gap-2.5 md:grid-cols-3 text-xs">
-        <div className="rounded-xl border border-slate-800/80 bg-[#080B11] p-2.5">
-          <div className="flex items-center gap-1.5 font-semibold text-cyan-300">
-            <Radio className="h-3.5 w-3.5" />
-            Qué escucharás
+      {/* Expandable clean hairline detail drawer */}
+      {expanded && (
+        <div className="border-t border-[#23262F] bg-[#0D0E12]">
+          <div className="grid divide-y sm:grid-cols-3 sm:divide-y-0 sm:divide-x divide-[#23262F] text-[11px]">
+            <div className="p-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">Señal</div>
+              <p className="mt-1 leading-relaxed text-[#CBD2DC]">{activeBand.learning.whatYouHear}</p>
+            </div>
+            <div className="p-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
+                Antena y Polarización
+              </div>
+              <p className="mt-1 text-[#CBD2DC]">
+                {POL_LABEL[activeBand.rfProfile.polarization]} ·{' '}
+                {activeBand.rfProfile.recommendedAntennas.join(', ')}
+              </p>
+              {activeBand.rfProfile.coaxNote && (
+                <p className="mt-1 text-[#8C93A0]">{activeBand.rfProfile.coaxNote}</p>
+              )}
+            </div>
+            <div className="p-3">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
+                Ubicación y Consejo
+              </div>
+              <p className="mt-1 leading-relaxed text-[#CBD2DC]">{activeBand.rfProfile.idealLocation}</p>
+              {activeBand.learning.harecTopic && (
+                <p className="mt-1 text-[#7CC4FF]">HAREC: {activeBand.learning.harecTopic}</p>
+              )}
+            </div>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{activeBand.learning.whatYouHear}</p>
         </div>
-
-        <div className="rounded-xl border border-slate-800/80 bg-[#080B11] p-2.5">
-          <div className="flex items-center gap-1.5 font-semibold text-amber-300">
-            <Antenna className="h-3.5 w-3.5" />
-            Antena & Polarización
-          </div>
-          <p className="mt-1 text-[11px] text-slate-300">
-            Polarización: <strong className="text-white">{POL_LABEL[activeBand.rfProfile.polarization]}</strong>
-          </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">
-            Antenas: {activeBand.rfProfile.recommendedAntennas.join(', ')}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-800/80 bg-[#080B11] p-2.5">
-          <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
-            <MapPin className="h-3.5 w-3.5" />
-            Ubicación & Propagación
-          </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{activeBand.rfProfile.idealLocation}</p>
-          {activeBand.rfProfile.coaxNote && (
-            <p className="mt-1 text-[10px] text-amber-300/90">Coaxial: {activeBand.rfProfile.coaxNote}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-[11px]">
-        <div className="flex flex-wrap items-center gap-2 text-slate-300">
-          <Lightbulb className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span>{activeBand.learning.tips[0]}</span>
-        </div>
-        {activeBand.learning.harecTopic && (
-          <span className="flex items-center gap-1 rounded bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-200">
-            <BookOpen className="h-3 w-3" />
-            HAREC: {activeBand.learning.harecTopic}
-          </span>
-        )}
-        {!activeBand.learning.harecTopic && (
-          <span className="flex items-center gap-1 text-[10px] text-slate-500">
-            <Sparkles className="h-3 w-3" />
-            {activeBand.rfProfile.propagation}
-          </span>
-        )}
-      </div>
+      )}
     </div>
   );
 };
