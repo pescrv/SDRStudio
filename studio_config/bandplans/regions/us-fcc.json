@@ -1,0 +1,125 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "us-fcc",
+  "name": "USA (FCC / ITU Región 2)",
+  "kind": "region",
+  "code": "US",
+  "region": "ITU Region 2 — United States (FCC)",
+  "description": "Mapa estadounidense para comparar con Europa: NOAA Weather Radio, banda 2m ampliada (144–148 MHz), FRS/GMRS e ISM 915 MHz.",
+  "color": "#60A5FA",
+  "defaultEnabled": false,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "us-fm-broadcast",
+      "name": "FM Broadcast (USA 75 µs)",
+      "shortLabel": "US FM",
+      "startHz": 88000000,
+      "endHz": 108000000,
+      "centerHz": 98100000,
+      "category": "broadcast",
+      "recommended": { "mode": "WFM", "bandwidthHz": 200000, "stepHz": 200000, "deemphasisUs": 75 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["half-wave-dipole", "quarter-wave"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Interior o exterior; canales impares separados 200 kHz."
+      },
+      "learning": {
+        "summary": "En Norteamérica la FM comercial usa canales en décimas impares (ej. 98.1, 101.5 MHz) y de-énfasis de 75 µs.",
+        "whatYouHear": "Emisoras FM comerciales con audio estéreo y subportadora RBDS.",
+        "tips": ["Compara los 75 µs de América frente a los 50 µs usados en España/Europa."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "us-ham-2m",
+      "name": "2m Amateur Band (FCC ITU-2)",
+      "shortLabel": "2m US",
+      "startHz": 144000000,
+      "endHz": 148000000,
+      "centerHz": 146520000,
+      "category": "amateur",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 5000, "squelchDb": -75 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "yagi-directional"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Exterior o ventana despejada; canal nacional simplex FM en 146.520 MHz."
+      },
+      "learning": {
+        "summary": "En Región 2 (América) la banda de 2m llega hasta 148 MHz (el doble de ancha que en Europa) y APRS opera en 144.390 MHz.",
+        "whatYouHear": "Simplex FM en 146.520 MHz, repetidores ±600 kHz y APRS US en 144.390 MHz.",
+        "tips": ["No confundas APRS US (144.390 MHz) con APRS Europa (144.800 MHz)."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "us-noaa-wx",
+      "name": "NOAA Weather Radio",
+      "shortLabel": "NOAA WX",
+      "startHz": 162400000,
+      "endHz": 162550000,
+      "centerHz": 162550000,
+      "category": "public-safety",
+      "recommended": { "mode": "NFM", "bandwidthHz": 15000, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "En EE. UU. y Canadá emite 24/7 en NFM con avisos SAME."
+      },
+      "learning": {
+        "summary": "7 canales meteorológicos oficiales de emisión continua (162.400 a 162.550 MHz).",
+        "whatYouHear": "Boletines meteorológicos continuos en voz sintética y tonos de alerta SAME.",
+        "tips": ["Esta banda no existe en Europa (en Europa alrededor de 162 MHz está AIS marítimo)."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "us-frs-gmrs",
+      "name": "FRS / GMRS Walkie-Talkies (USA)",
+      "shortLabel": "FRS/GMRS",
+      "startHz": 462550000,
+      "endHz": 467725000,
+      "centerHz": 462562500,
+      "category": "pmr-cb",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 12500, "squelchDb": -72 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Equivalente norteamericano del PMR446 europeo, prohibido transmitir con ellos en la UE."
+      },
+      "learning": {
+        "summary": "Servicio familiar y general de walkie-talkies en EE. UU. alrededor de 462/467 MHz.",
+        "whatYouHear": "Voz NFM de corto alcance entre usuarios FRS/GMRS.",
+        "tips": ["Nunca uses radios FRS compradas en EE. UU. dentro de Europa; interfieren con servicios profesionales."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "us-ism-915",
+      "name": "ISM / LoRa US915",
+      "shortLabel": "US915 ISM",
+      "startHz": 902000000,
+      "endHz": 928000000,
+      "centerHz": 906875000,
+      "category": "ism-iot",
+      "recommended": { "mode": "RAW", "bandwidthHz": 250000, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Ventana o exterior; banda de 26 MHz para LoRa US, sensores e IoT en América."
+      },
+      "learning": {
+        "summary": "Banda ISM de 902–928 MHz en Región 2 usada para Meshtastic US (906.875 MHz) y contadores inteligentes.",
+        "whatYouHear": "Chirps de LoRa y ráfagas FHSS de telemetría.",
+        "tips": ["En Europa esta banda está asignada a telefonía móvil GSM-900 / LTE, no a dispositivos ISM."],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}

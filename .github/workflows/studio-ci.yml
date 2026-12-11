@@ -1,0 +1,58 @@
+name: SDRStudio CI
+
+on:
+  push:
+    branches: ["studio/main", "master"]
+  pull_request:
+    branches: ["studio/main", "master"]
+
+jobs:
+  cpp-engine:
+    name: C++ Engine & studio_bridge (Ubuntu)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libgl-dev libfftw3-dev libvolk-dev libglfw3-dev libzstd-dev librtlsdr-dev
+      - name: Configure & build SDR++ core + studio_bridge
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DOPT_BUILD_STUDIO_BRIDGE=ON \
+            -DOPT_BUILD_AIRSPY_SOURCE=OFF \
+            -DOPT_BUILD_AIRSPYHF_SOURCE=OFF \
+            -DOPT_BUILD_HACKRF_SOURCE=OFF \
+            -DOPT_BUILD_PLUTOSDR_SOURCE=OFF \
+            -DOPT_BUILD_AUDIO_SOURCE=OFF \
+            -DOPT_BUILD_AUDIO_SINK=OFF \
+            -DOPT_BUILD_DISCORD_PRESENCE=OFF
+          cmake --build build --parallel
+      - name: Verify built artifacts
+        run: |
+          test -f build/core/libsdrpp_core.so
+          test -f build/sdrpp
+          test -f build/misc_modules/studio_bridge/studio_bridge.so
+
+  studio-frontend:
+    name: SDRStudio Frontend & Bandplan Tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: studio-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: studio-app/package-lock.json
+      - name: Install dependencies
+        run: npm install
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit & bandplan schema tests
+        run: npm test
+      - name: Production build
+        run: npm run build

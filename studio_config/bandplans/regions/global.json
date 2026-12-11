@@ -1,0 +1,175 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "global",
+  "name": "ITU Global Baseline",
+  "kind": "region",
+  "code": "GLOBAL",
+  "region": "Worldwide (ITU Baseline)",
+  "description": "Referencia internacional básica: onda larga, onda media, bandas aeronáuticas, marítimas, GNSS y ADS-B.",
+  "color": "#38BDF8",
+  "defaultEnabled": true,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "global-lw-broadcast",
+      "name": "Onda Larga (LW) / Balizas NDB",
+      "shortLabel": "LW / NDB",
+      "startHz": 148500,
+      "endHz": 435000,
+      "centerHz": 198000,
+      "category": "navigation",
+      "recommended": { "mode": "AM", "bandwidthHz": 9000, "stepHz": 1000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["mag-loop", "hf-wire"],
+        "propagation": "groundwave",
+        "idealLocation": "Exterior o cerca de ventana lejos de fuentes conmutadas LED/PC; en HF/LW el ruido eléctrico interior ahoga señales débiles.",
+        "coaxNote": "Bajas pérdidas por cable a <1 MHz; usa balun o choque de modo común para evitar ruido del ordenador."
+      },
+      "learning": {
+        "summary": "Frecuencias muy bajas cuya longitud de onda supera los 700 metros y viajan por onda de superficie siguiendo la curvatura terrestre.",
+        "whatYouHear": "Emisoras europeas residuales en AM y balizas aeronáuticas NDB en código Morse lento (CW/MCW).",
+        "tips": [
+          "Un dipolo resonante aquí mediría cientos de metros: usa una antena Loop Magnético o hilo largo con acoplador.",
+          "Los RTL-SDR estándar requieren modo Direct Sampling (Q-branch) o un upconverter como SpyVerter para bajar por debajo de 24 MHz."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Propagación por onda de superficie y ruido urbano"
+      }
+    },
+    {
+      "id": "global-mw-broadcast",
+      "name": "Onda Media (AM Comercial)",
+      "shortLabel": "MW AM",
+      "startHz": 526500,
+      "endHz": 1705000,
+      "centerHz": 1000000,
+      "category": "broadcast",
+      "recommended": { "mode": "AM", "bandwidthHz": 9000, "stepHz": 9000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["mag-loop", "hf-wire"],
+        "propagation": "groundwave",
+        "idealLocation": "Lejos de cargadores USB y monitores; de noche aparece propagación ionosférica a cientos de kilómetros.",
+        "coaxNote": "A 1 MHz cualquier cable RG-58 tiene pérdidas despreciables."
+      },
+      "learning": {
+        "summary": "Radiodifusión clásica en Amplitud Modulada (AM) con canalización de 9 kHz en Europa y 10 kHz en América.",
+        "whatYouHear": "Emisoras locales de día y estaciones lejanas de otros países al caer la noche cuando desaparece la capa D ionosférica.",
+        "tips": [
+          "Prueba a rotar una antena Loop Magnético: sus nulos profundos permiten anular interferencias locales.",
+          "En modo USB/LSB con sintonía cero-beat (ECSS) puedes escuchar emisoras con desvanecimiento selectivo con más claridad."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Capas ionosféricas D/E y modulación AM"
+      }
+    },
+    {
+      "id": "global-aviation-vhf",
+      "name": "Banda Aérea Internacional VHF",
+      "shortLabel": "AIR VHF",
+      "startHz": 118000000,
+      "endHz": 137000000,
+      "centerHz": 121500000,
+      "category": "aviation",
+      "recommended": { "mode": "AM", "bandwidthHz": 12500, "stepHz": 25000, "squelchDb": -65 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Balcón despejado o tejado: aunque los aviones están a 10 km de altitud y se oyen fácil, la torre de control en tierra requiere línea de vista.",
+        "coaxNote": "Pérdida moderada (~0.18 dB/m en RG-58 a 125 MHz)."
+      },
+      "learning": {
+        "summary": "Comunicaciones voz aire-tierra en AM (no FM) para permitir que dos transmisiones simultáneas se oigan como batido sin efecto captura.",
+        "whatYouHear": "Autorizaciones de torre, aproximación, boletines meteorológicos ATIS continuos y ráfagas digitales ACARS.",
+        "tips": [
+          "Usa siempre modulación AM y ajusta la ganancia con cuidado: la FM cercana (88–108 MHz) puede saturar el receptor.",
+          "La longitud de onda es ~2.4 m; un monopolo vertical telescópico ajustado a ~58 cm rinde muchísimo mejor que abierto al máximo."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Modulación AM vs FM (efecto captura) y línea de vista VHF"
+      }
+    },
+    {
+      "id": "global-maritime-vhf",
+      "name": "Banda Marítima VHF + AIS",
+      "shortLabel": "MAR VHF",
+      "startHz": 156000000,
+      "endHz": 162050000,
+      "centerHz": 156800000,
+      "category": "maritime",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 25000, "squelchDb": -70 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Zona costera o punto elevado mirando al mar; sobre agua la propagación VHF alcanza decenas de kilómetros.",
+        "coaxNote": "Antena vertical en polarización estrictamente vertical como en los mástiles de los barcos."
+      },
+      "learning": {
+        "summary": "Voz marítima en NFM alrededor de 156–158 MHz y telemetría AIS de posición de buques en 161.975 / 162.025 MHz.",
+        "whatYouHear": "Llamadas de socorro y seguridad en Canal 16 (156.800 MHz), capitanías marítimas y ráfagas GMSK de AIS.",
+        "tips": [
+          "El canal 16 (156.800 MHz) es de escucha obligatoria y emergencia internacional.",
+          "Un elemento vertical de ~46 cm (λ/4) resuena justo en el centro de la banda marítima."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "global-adsb-1090",
+      "name": "ADS-B Modo-S Transpondedores",
+      "shortLabel": "ADS-B 1090",
+      "startHz": 1088000000,
+      "endHz": 1092000000,
+      "centerHz": 1090000000,
+      "category": "aviation",
+      "recommended": { "mode": "RAW", "bandwidthHz": 2400000, "stepHz": 100000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["adsb-collinear", "quarter-wave"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Exterior elevado con cielo despejado 360°. Los muros de hormigón atenúan muchísimo a 1 GHz.",
+        "coaxNote": "¡Crítico! A 1090 MHz, 10 m de RG-58 pierden ~6 dB (75% de la señal). Usa cable corto, LMR-400 o LNA junto a la antena."
+      },
+      "learning": {
+        "summary": "Pulsos PPM de 1 µs emitidos por aviones con su posición GPS, altitud, velocidad y matrícula a 1090 MHz.",
+        "whatYouHear": "No es voz: en el espectro verás picos brevísimos de ~2 MHz de ancho alrededor de 1090 MHz.",
+        "tips": [
+          "A 1090 MHz la longitud de onda es solo 27.5 cm: un monopolo λ/4 mide apenas 6.8 cm.",
+          "Para decodificar mapas de vuelos se usa ancho de banda de muestreo de 2.0–2.4 MS/s."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Pérdidas en cable coaxial en UHF/SHF y antenas colineales"
+      }
+    },
+    {
+      "id": "global-gnss-l1",
+      "name": "GNSS L1 (GPS / Galileo E1)",
+      "shortLabel": "GPS/Galileo L1",
+      "startHz": 1573420000,
+      "endHz": 1577420000,
+      "centerHz": 1575420000,
+      "category": "navigation",
+      "recommended": { "mode": "RAW", "bandwidthHz": 2400000, "stepHz": 100000 },
+      "rfProfile": {
+        "polarization": "rhcp",
+        "recommendedAntennas": ["qfh-rhcp"],
+        "propagation": "satellite-pass",
+        "idealLocation": "Cielo abierto total; señal por debajo del ruido térmico sin antena activa con LNA y polarización RHCP.",
+        "coaxNote": "Requiere antena patch o helicoidal RHCP activa alimentada con Bias-T."
+      },
+      "learning": {
+        "summary": "Señal de navegación satelital de espectro ensanchado en 1575.42 MHz que llega por debajo del suelo de ruido térmico.",
+        "whatYouHear": "Solo verás ruido plano salvo si observas la correlación CDMA o usas antena activa GPS (Bias-T).",
+        "tips": [
+          "Las señales GNSS usan polarización circular a derechas (RHCP) para evitar pérdidas por rotación de Faraday en la ionosfera."
+        ],
+        "difficulty": "advanced",
+        "harecTopic": "Polarización circular RHCP y relación señal/ruido negativa"
+      }
+    }
+  ]
+}

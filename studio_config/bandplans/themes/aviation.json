@@ -1,0 +1,138 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "theme-aviation",
+  "name": "Aviación & Tráfico Aéreo",
+  "kind": "theme",
+  "code": "AIR",
+  "description": "Capa temática aeronáutica: Torre/ATIS, Guardia 121.5 MHz, ACARS digital, radioayudas VOR/ILS y transpondedores ADS-B 1090 MHz.",
+  "color": "#34D399",
+  "defaultEnabled": true,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "air-vor-ils",
+      "name": "Radioayudas VOR / ILS Localizer",
+      "shortLabel": "VOR / ILS",
+      "startHz": 108000000,
+      "endHz": 117975000,
+      "centerHz": 113700000,
+      "category": "navigation",
+      "recommended": { "mode": "AM", "bandwidthHz": 15000, "stepHz": 50000 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["half-wave-dipole", "yagi-directional", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Punto alto con línea de vista hacia un aeropuerto o radiofaro VOR (curiosamente ¡la navegación VOR/ILS emite en polarización horizontal!).",
+        "coaxNote": "Polarización horizontal a diferencia de la voz VHF (vertical)."
+      },
+      "learning": {
+        "summary": "Radiofaros omnidireccionales VOR y localizadores de aterrizaje ILS justo por encima de la banda FM.",
+        "whatYouHear": "Tono continuo con un código Morse identificador de 3 letras cada pocos segundos (ej. RBO, MAD, BCN) y portadora de 30 Hz.",
+        "tips": [
+          "Si tienes muchas emisoras FM fuertes por debajo de 108 MHz, activa un filtro FM Notch para limpiar los armónicos.",
+          "Los VOR emiten en polarización horizontal; prueba girar tu dipolo horizontalmente."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "air-guard-1215",
+      "name": "Emergencia Aeronáutica (Guard 121.5 MHz)",
+      "shortLabel": "GUARD 121.5",
+      "startHz": 121450000,
+      "endHz": 121550000,
+      "centerHz": 121500000,
+      "category": "aviation",
+      "recommended": { "mode": "AM", "bandwidthHz": 10000, "stepHz": 25000, "squelchDb": -68 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Ventana despejada o exterior; los aviones en crucero transmiten desde 10.000 m con alcance de más de 300 km."
+      },
+      "learning": {
+        "summary": "Frecuencia internacional aeronáutica de socorro, llamada de emergencia y localización ELT en AM.",
+        "whatYouHear": "Normalmente en silencio; ocasionalmente avisos a aeronaves sin contacto radar o pruebas breves.",
+        "tips": [
+          "Como en toda la banda aérea VHF, usa AM (nunca NFM) para poder oír dos estaciones a la vez si coinciden."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "air-atc-atis",
+      "name": "Control Aéreo ATC / Torre / ATIS",
+      "shortLabel": "ATC / ATIS",
+      "startHz": 118000000,
+      "endHz": 131000000,
+      "centerHz": 126500000,
+      "category": "aviation",
+      "recommended": { "mode": "AM", "bandwidthHz": 8330, "stepHz": 8333, "squelchDb": -68 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Balcón o tejado: escucharás los aviones desde cualquier piso, pero para oír la torre de tierra necesitas altura y horizonte libre."
+      },
+      "learning": {
+        "summary": "Canales de voz aérea con separación moderna de 8.33 kHz (Europa) y boletines meteorológicos continuos ATIS.",
+        "whatYouHear": "Voz rápida con fraseología estándar inglesa/local y grabaciones ATIS repetitivas con QNH, viento y pista en uso.",
+        "tips": [
+          "Si solo oyes al piloto y no al controlador, es física pura: el avión está a 10 km de altura (horizonte radio >350 km), la torre está al nivel del suelo.",
+          "En Europa los canales de voz aérea usan paso de 8.33 kHz."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Horizonte radioeléctrico d ≈ 4.12*(√h1 + √h2) y paso 8.33 kHz"
+      }
+    },
+    {
+      "id": "air-acars-vdl2",
+      "name": "ACARS / VDL2 Datos Aeronáuticos",
+      "shortLabel": "ACARS / VDL2",
+      "startHz": 131400000,
+      "endHz": 136975000,
+      "centerHz": 131725000,
+      "category": "aviation",
+      "recommended": { "mode": "AM", "bandwidthHz": 12500, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Exterior o ventana; ráfagas digitales muy breves."
+      },
+      "learning": {
+        "summary": "Sistema digital de mensajería texto entre aeronaves y aerolíneas (131.525, 131.725 MHz ACARS; 136.975 MHz VDL2).",
+        "whatYouHear": "Ráfagas cortas estilo módem FSK/D8PSK de menos de medio segundo.",
+        "tips": [
+          "Ideal para practicar el Time-Scrubbing (Instant Replay) en el waterfall y localizar pulsos rápidos."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "air-adsb-1090",
+      "name": "Radar Secundario ADS-B / Modo-S",
+      "shortLabel": "ADS-B 1090",
+      "startHz": 1089000000,
+      "endHz": 1091000000,
+      "centerHz": 1090000000,
+      "category": "aviation",
+      "recommended": { "mode": "RAW", "bandwidthHz": 2000000, "stepHz": 100000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["adsb-collinear", "quarter-wave"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Tejado o mástil exterior libre de edificios; cable coaxial lo más corto posible o preamplificador en antena."
+      },
+      "learning": {
+        "summary": "Transpondedores en 1090 MHz con telemetría de posición en tiempo real.",
+        "whatYouHear": "Picos impulsivos de espectro ancho; longitud de onda de solo 27.5 cm.",
+        "tips": [
+          "A 1090 MHz una antena colineal vertical de alta ganancia en el plano horizontal multiplica el alcance hasta >300 km."
+        ],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "./bandplan.schema.json",
+  "version": "1.0.0",
+  "regions": [
+    "regions/global.json",
+    "regions/eu-es.json",
+    "regions/us-fcc.json"
+  ],
+  "themes": [
+    "themes/broadcast.json",
+    "themes/aviation.json",
+    "themes/satellites.json",
+    "themes/amateur-harec.json",
+    "themes/maritime.json",
+    "themes/pmr-ism-iot.json"
+  ]
+}

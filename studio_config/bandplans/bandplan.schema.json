@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pescrv/SDRStudio/studio_config/bandplans/bandplan.schema.json",
+  "title": "SDRStudio Composable Bandplan Pack",
+  "description": "Schema for regional and thematic frequency maps with demodulation presets, RF antenna/polarization metadata, and learning notes.",
+  "type": "object",
+  "required": ["id", "name", "kind", "code", "description", "color", "defaultEnabled", "version", "bands"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "Unique pack identifier, e.g. 'eu-es' or 'satellites'."
+    },
+    "name": { "type": "string", "minLength": 2 },
+    "kind": {
+      "type": "string",
+      "enum": ["region", "theme"]
+    },
+    "code": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 12,
+      "description": "Short badge code shown in layer selector, e.g. 'ES', 'US', 'SAT'."
+    },
+    "region": {
+      "type": "string",
+      "description": "Optional ITU region or geographic scope, e.g. 'ITU-1 (Spain / CNAF)'."
+    },
+    "description": { "type": "string", "minLength": 4 },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "defaultEnabled": { "type": "boolean" },
+    "author": { "type": "string" },
+    "version": { "type": "string" },
+    "bands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "shortLabel", "startHz", "endHz", "category", "recommended", "rfProfile", "learning"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 2 },
+          "shortLabel": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "startHz": { "type": "number", "minimum": 0 },
+          "endHz": { "type": "number", "exclusiveMinimum": 0 },
+          "centerHz": { "type": "number", "minimum": 0 },
+          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "broadcast",
+              "amateur",
+              "aviation",
+              "maritime",
+              "satellite",
+              "ism-iot",
+              "pmr-cb",
+              "utility",
+              "navigation",
+              "public-safety"
+            ]
+          },
+          "recommended": {
+            "type": "object",
+            "required": ["mode", "bandwidthHz", "stepHz"],
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": ["NFM", "WFM", "AM", "USB", "LSB", "CW", "DSB", "RAW"]
+              },
+              "bandwidthHz": { "type": "number", "exclusiveMinimum": 0 },
+              "stepHz": { "type": "number", "exclusiveMinimum": 0 },
+              "squelchDb": { "type": "number", "minimum": -140, "maximum": 0 },
+              "deemphasisUs": { "type": "number", "enum": [0, 50, 75] }
+            }
+          },
+          "rfProfile": {
+            "type": "object",
+            "required": ["polarization", "recommendedAntennas", "propagation", "idealLocation"],
+            "additionalProperties": false,
+            "properties": {
+              "polarization": {
+                "type": "string",
+                "enum": ["vertical", "horizontal", "rhcp", "lhcp", "mixed"]
+              },
+              "recommendedAntennas": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" }
+              },
+              "propagation": {
+                "type": "string",
+                "enum": ["line-of-sight", "ionospheric-skywave", "groundwave", "satellite-pass"]
+              },
+              "idealLocation": { "type": "string", "minLength": 4 },
+              "coaxNote": { "type": "string" }
+            }
+          },
+          "learning": {
+            "type": "object",
+            "required": ["summary", "whatYouHear", "tips", "difficulty"],
+            "additionalProperties": false,
+            "properties": {
+              "summary": { "type": "string", "minLength": 4 },
+              "whatYouHear": { "type": "string", "minLength": 4 },
+              "tips": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" }
+              },
+              "difficulty": {
+                "type": "string",
+                "enum": ["beginner", "intermediate", "advanced"]
+              },
+              "harecTopic": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

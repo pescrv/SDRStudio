@@ -1,0 +1,139 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "theme-amateur-harec",
+  "name": "Radioafición & Plan HAREC (IARU R1)",
+  "kind": "theme",
+  "code": "HAREC",
+  "description": "Sub-bandas detalladas de examen HAREC e IARU Región 1: segmentos CW, digitales FT8, APRS EU, balizas, SSB (LSB vs USB) y repetidores.",
+  "color": "#FB7185",
+  "defaultEnabled": true,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "harec-40m-cw",
+      "name": "40m Sub-banda CW Exclusiva (7.000–7.040 MHz)",
+      "shortLabel": "40m CW",
+      "startHz": 7000000,
+      "endHz": 7040000,
+      "centerHz": 7025000,
+      "category": "amateur",
+      "recommended": { "mode": "CW", "bandwidthHz": 500, "stepHz": 50 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["hf-wire", "mag-loop", "half-wave-dipole"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior o loop magnético interior; el filtro estrecho de 500 Hz dispara la relación señal/ruido."
+      },
+      "learning": {
+        "summary": "Segmento internacional exclusivo para telegrafía Morse (CW) al principio de la banda de 40m.",
+        "whatYouHear": "Múltiples señales Morse simultáneas separadas apenas cientos de hercios.",
+        "tips": [
+          "Observa en el Rayos X DSP cómo al estrechar el filtro de 2700 Hz a 500 Hz desaparecen las interferencias vecinas."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Ancho de banda necesario (100HA1A CW vs 2K70J3E SSB)"
+      }
+    },
+    {
+      "id": "harec-40m-ft8",
+      "name": "40m Centro Digital FT8 (7.074 MHz)",
+      "shortLabel": "40m FT8",
+      "startHz": 7072000,
+      "endHz": 7078000,
+      "centerHz": 7074000,
+      "category": "amateur",
+      "recommended": { "mode": "USB", "bandwidthHz": 3000, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["hf-wire", "mag-loop", "half-wave-dipole"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Cualquier estación HF; los ciclos de 15 segundos son perfectamente visibles en el waterfall."
+      },
+      "learning": {
+        "summary": "Frecuencia mundial FT8 en 40m (7.074 MHz USB): ráfagas síncronas cada 15 segundos.",
+        "whatYouHear": "Acordes musicales multi-tono que cambian exactamente en los segundos :00, :15, :30 y :45.",
+        "tips": [
+          "Regla clave de operación: todos los modos digitales de banda base (FT8/FT4/JS8) usan USB incluso en 40m y 80m."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Modos digitales de señal débil y sincronización UTC"
+      }
+    },
+    {
+      "id": "harec-20m-ibp",
+      "name": "20m Balizas Internacionales de Propagación (IBP 14.100 MHz)",
+      "shortLabel": "20m IBP Beacon",
+      "startHz": 14098500,
+      "endHz": 14101500,
+      "centerHz": 14100000,
+      "category": "amateur",
+      "recommended": { "mode": "CW", "bandwidthHz": 500, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["half-wave-dipole", "yagi-directional", "hf-wire"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior con antena HF."
+      },
+      "learning": {
+        "summary": "18 balizas mundiales (NCDXF/IARU) transmiten cada 10 s por turnos escalonados de 100W → 10W → 1W → 0.1W.",
+        "whatYouHear": "Indicativo CW seguido de cuatro rayas de potencia decreciente.",
+        "tips": [
+          "Herramienta didáctica insuperable para medir en tiempo real qué rutas ionosféricas están abiertas."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Escala de potencia logarítmica dB (pasos de 10 dB: 100W→10W→1W→0.1W)"
+      }
+    },
+    {
+      "id": "harec-2m-aprs",
+      "name": "APRS Europa 2m (144.800 MHz)",
+      "shortLabel": "APRS EU 144.8",
+      "startHz": 144790000,
+      "endHz": 144810000,
+      "centerHz": 144800000,
+      "category": "amateur",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 5000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Ventana o balcón; polarización vertical porque la mayoría de rastreadores móviles y digipeaters usan antenas verticales."
+      },
+      "learning": {
+        "summary": "Frecuencia europea estándar para telemetría APRS en VHF (estaciones meteorológicas, vehículos y globos).",
+        "whatYouHear": "Paquetes digitales breves AFSK 1200 baudios.",
+        "tips": [
+          "Deja el squelch abierto o bajo (-80 dBFS) para no perder el preámbulo corto del paquete."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Sistemas automáticos de reporte de posición APRS"
+      }
+    },
+    {
+      "id": "harec-2m-repeaters",
+      "name": "Repetidores FM 2m (Salidas 145.600–145.7875 MHz)",
+      "shortLabel": "2m RPT Out",
+      "startHz": 145600000,
+      "endHz": 145787500,
+      "centerHz": 145700000,
+      "category": "amateur",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 12500, "squelchDb": -72 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "yagi-directional", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Balcón o ventana orientada a sierra/montaña cercana; los repetidores de montaña emiten en vertical con decenas de km de cobertura."
+      },
+      "learning": {
+        "summary": "Canales de salida de repetidores FM en Europa (la entrada está -600 kHz más abajo, en 145.000–145.1875 MHz).",
+        "whatYouHear": "Conversaciones locales/comarcales, identificaciones Morse periódicas y colas de repetidor ('roger beep').",
+        "tips": [
+          "Memoriza el desplazamiento estándar HAREC de 2m: -600 kHz (-0.6 MHz). En 70cm en España es ±7.6 MHz."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Desplazamiento de repetidores VHF/UHF y subtonos CTCSS"
+      }
+    }
+  ]
+}

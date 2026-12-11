@@ -1,0 +1,140 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "theme-satellites",
+  "name": "Satélites & Espacio",
+  "kind": "theme",
+  "code": "SAT",
+  "description": "Estación Espacial Internacional (ISS), satélites meteorológicos Meteor-M2-3/M2-4 (LRPT), transpondedor geoestacionario QO-100 y CubeSats.",
+  "color": "#A78BFA",
+  "defaultEnabled": true,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "sat-meteor-lrpt",
+      "name": "Satélites Meteorológicos Meteor-M2-3 / M2-4 (LRPT)",
+      "shortLabel": "METEOR 137MHz",
+      "startHz": 137050000,
+      "endHz": 137980000,
+      "centerHz": 137900000,
+      "category": "satellite",
+      "recommended": { "mode": "RAW", "bandwidthHz": 120000, "stepHz": 5000 },
+      "rfProfile": {
+        "polarization": "rhcp",
+        "recommendedAntennas": ["qfh-rhcp", "v-dipole-120"],
+        "propagation": "satellite-pass",
+        "idealLocation": "Tejado, terraza o campo abierto con horizonte despejado de Norte a Sur; ¡en interior el techo bloquea la pasada!",
+        "coaxNote": "Una antena QFH RHCP o V-Dipole horizontal a 120° elimina los desvanecimientos cuando el satélite gira en órbita polar."
+      },
+      "learning": {
+        "summary": "Imágenes meteorológicas digitales QPSK de alta resolución (LRPT en 137.900 y 137.100 MHz) transmitidas durante pases de ~12 minutos.",
+        "whatYouHear": "Un bloque digital QPSK de ~100 kHz que se desplaza lentamente en frecuencia por efecto Doppler (±3 kHz).",
+        "tips": [
+          "Si usas un monopolo vertical normal, sufrirás caídas bruscas de señal cuando el satélite pase por el cenit (nulo vertical + desajuste de polarización).",
+          "Construir un V-Dipole a 120° con dos varillas de ~53 cm en polarización horizontal da resultados excelentes para empezar."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Polarización circular RHCP, efecto Doppler y antenas QFH / V-Dipole"
+      }
+    },
+    {
+      "id": "sat-iss-voice",
+      "name": "Estación Espacial Internacional (ISS Voz ARISS)",
+      "shortLabel": "ISS 145.800",
+      "startHz": 145790000,
+      "endHz": 145815000,
+      "centerHz": 145800000,
+      "category": "satellite",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 1000, "squelchDb": -82 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["v-dipole-120", "qfh-rhcp", "yagi-directional"],
+        "propagation": "satellite-pass",
+        "idealLocation": "Exterior mirando al cielo durante una pasada de >25° de elevación; la ISS pasa a 28.000 km/h.",
+        "coaxNote": "Deja el squelch abierto o muy suave (-85 dBFS) para no cortar contactos débiles al inicio del pase."
+      },
+      "learning": {
+        "summary": "Enlace descendente FM de la Estación Espacial Internacional (145.800 MHz NFM) para contactos escolares ARISS y SSTV.",
+        "whatYouHear": "Astronautas hablando con colegios/radioaficionados o imágenes SSTV (PD120) en eventos especiales.",
+        "tips": [
+          "Por efecto Doppler en 145.8 MHz la señal aparece ~3.5 kHz por encima (145.8035) al acercarse y baja hasta ~145.7965 al alejarse.",
+          "Longitud de onda ~2.06 m: un dipolo V de dos brazos de ~50 cm funciona genial orientado hacia el pase."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Efecto Doppler en satélites LEO y cálculo de dipolo 2m"
+      }
+    },
+    {
+      "id": "sat-iss-aprs",
+      "name": "ISS Digipeater APRS (145.825 MHz)",
+      "shortLabel": "ISS APRS",
+      "startHz": 145818000,
+      "endHz": 145835000,
+      "centerHz": 145825000,
+      "category": "satellite",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 1000 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["v-dipole-120", "qfh-rhcp", "yagi-directional"],
+        "propagation": "satellite-pass",
+        "idealLocation": "Exterior o balcón orientado hacia la trayectoria orbital."
+      },
+      "learning": {
+        "summary": "Repetidor digital Packet/APRS a bordo de la ISS en 145.825 MHz (AX.25 1200 bps).",
+        "whatYouHear": "Ráfagas AFSK cortas tipo módem Bell 202 rebotadas desde 400 km de altitud.",
+        "tips": [
+          "Es uno de los experimentos espaciales más fáciles de captar con un RTL-SDR y una antena sencilla al aire libre."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "sat-leo-uhf",
+      "name": "Satélites Radioaficionados LEO (Banda 70cm)",
+      "shortLabel": "SAT 70cm UHF",
+      "startHz": 435000000,
+      "endHz": 438000000,
+      "centerHz": 436800000,
+      "category": "satellite",
+      "recommended": { "mode": "USB", "bandwidthHz": 3200, "stepHz": 500 },
+      "rfProfile": {
+        "polarization": "rhcp",
+        "recommendedAntennas": ["yagi-directional", "qfh-rhcp"],
+        "propagation": "satellite-pass",
+        "idealLocation": "Exterior apuntando al cielo siguiendo la órbita; el Doppler en 70cm llega a ±10 kHz."
+      },
+      "learning": {
+        "summary": "Segmento mundial exclusivo de satélites de radioaficionado en 70cm (telemetría BPSK, transpondedores lineales USB/LSB).",
+        "whatYouHear": "Balizas telemetría de CubeSats y voces SSB cuyo tono deriva por efecto Doppler.",
+        "tips": [
+          "En 436 MHz el Doppler es 3× mayor que en 145 MHz (±10 kHz). Usar paso fino de 500 Hz o seguimiento Rigctl."
+        ],
+        "difficulty": "advanced"
+      }
+    },
+    {
+      "id": "sat-qo100-if",
+      "name": "Satélite Geoestacionario QO-100 (FI LNB 739 MHz)",
+      "shortLabel": "QO-100 LNB",
+      "startHz": 738900000,
+      "endHz": 740000000,
+      "centerHz": 739650000,
+      "category": "satellite",
+      "recommended": { "mode": "USB", "bandwidthHz": 2700, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["yagi-directional"],
+        "propagation": "satellite-pass",
+        "idealLocation": "Requiere parabólica offset de TV apuntando a Es'hail-2 (25.9°E) con LNB PLL bajando de 10.489 GHz a ~739 MHz."
+      },
+      "learning": {
+        "summary": "Primer transpondedor radioaficionado geoestacionario cubriendo Europa, África y Oriente Medio 24/7.",
+        "whatYouHear": "Balizas BPSK continuas en los extremos y comunicados SSB/CW de media planeta sin efecto Doppler significativo.",
+        "tips": [
+          "En SDR++ se configura un Offset LNB (-9750 MHz) para mostrar la frecuencia real de 10.489 GHz."
+        ],
+        "difficulty": "advanced"
+      }
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "theme-broadcast",
+  "name": "Radiodifusión Global (SW / FM / DAB+)",
+  "kind": "theme",
+  "code": "BCST",
+  "description": "Bandas métricas de Onda Corta internacional (49m, 41m, 31m, 25m, 19m), FM comercial y radio digital DAB+.",
+  "color": "#EAB308",
+  "defaultEnabled": false,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "bcst-sw-49m",
+      "name": "Onda Corta 49m (Nocturna Europa)",
+      "shortLabel": "SW 49m",
+      "startHz": 5900000,
+      "endHz": 6200000,
+      "centerHz": 6050000,
+      "category": "broadcast",
+      "recommended": { "mode": "AM", "bandwidthHz": 10000, "stepHz": 5000 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["hf-wire", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior o cerca de ventana por la tarde-noche; separación exacta de 5 kHz."
+      },
+      "learning": {
+        "summary": "La banda clásica nocturna de onda corta internacional en Europa (5.9–6.2 MHz, paso 5 kHz).",
+        "whatYouHear": "Emisoras internacionales en AM con desvanecimiento ionosférico lento (QSB).",
+        "tips": ["Usa paso de 5 kHz exactos: prácticamente todas las emisoras de onda corta están en múltiplos de 5 kHz."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "bcst-sw-31m",
+      "name": "Onda Corta 31m (Mundial Día/Noche)",
+      "shortLabel": "SW 31m",
+      "startHz": 9400000,
+      "endHz": 9900000,
+      "centerHz": 9650000,
+      "category": "broadcast",
+      "recommended": { "mode": "AM", "bandwidthHz": 10000, "stepHz": 5000 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["hf-wire", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior o balcón con hilo largo."
+      },
+      "learning": {
+        "summary": "Una de las bandas más fiables de radiodifusión intercontinental las 24 horas (9.4–9.9 MHz).",
+        "whatYouHear": "Emisoras de Europa, Asia y América llegando por saltos múltiples en la capa F.",
+        "tips": ["Si el audio distorsiona por fading selectivo, cambia a USB o LSB con sintonía fina."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "bcst-sw-19m",
+      "name": "Onda Corta 19m (Diurna DX)",
+      "shortLabel": "SW 19m",
+      "startHz": 15100000,
+      "endHz": 15800000,
+      "centerHz": 15400000,
+      "category": "broadcast",
+      "recommended": { "mode": "AM", "bandwidthHz": 10000, "stepHz": 5000 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["hf-wire", "half-wave-dipole", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior durante horas de sol."
+      },
+      "learning": {
+        "summary": "Banda diurna de largo alcance (15.1–15.8 MHz); muy activa con sol alto.",
+        "whatYouHear": "Radiodifusión internacional intercontinental en AM.",
+        "tips": ["Compara la actividad de 19m al mediodía frente a 49m por la noche: verás en vivo la física de la MUF ionosférica."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "bcst-fm-wfm",
+      "name": "FM Estéreo + RDS (87.5–108 MHz)",
+      "shortLabel": "FM Stereo",
+      "startHz": 87500000,
+      "endHz": 108000000,
+      "centerHz": 98000000,
+      "category": "broadcast",
+      "recommended": { "mode": "WFM", "bandwidthHz": 200000, "stepHz": 100000, "deemphasisUs": 50 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["half-wave-dipole", "quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Interior o exterior; ideal para calibrar inicialmente el receptor."
+      },
+      "learning": {
+        "summary": "Señal compuesta MPX: mono L+R (0–15 kHz), piloto 19 kHz, estéreo L-R (23–53 kHz) y datos RDS a 57 kHz.",
+        "whatYouHear": "Audio musical amplio; en espectro puedes ver los hombros laterales de la desviación ±75 kHz.",
+        "tips": ["En FM necesita 180–200 kHz de filtro; si lo estrechas a 12.5 kHz sonará distorsionado."],
+        "difficulty": "beginner"
+      }
+    }
+  ]
+}

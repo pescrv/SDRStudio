@@ -1,0 +1,424 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "eu-es",
+  "name": "España (CNAF / ITU Región 1)",
+  "kind": "region",
+  "code": "ES",
+  "region": "ITU Region 1 — España (CNAF)",
+  "description": "Mapa de frecuencias oficial adaptado a España: bandas HAREC EA, FM/DAB+, TDT, aviación ENAIRE, marítimo, PMR446, LPD433 y LoRa/Meshtastic EU868.",
+  "color": "#F59E0B",
+  "defaultEnabled": true,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "es-ham-160m",
+      "name": "Radioaficionados 160m (España CNAF)",
+      "shortLabel": "160m EA",
+      "startHz": 1810000,
+      "endHz": 2000000,
+      "centerHz": 1840000,
+      "category": "amateur",
+      "recommended": { "mode": "LSB", "bandwidthHz": 2700, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["hf-wire", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior rural o terraza amplia; en ciudad el QRM en 1.8 MHz suele superar S7–S9.",
+        "coaxNote": "Usa filtro pasa-bajos o choque balun; en 160 m el cable apenas atenúa pero capta ruido de modo común."
+      },
+      "learning": {
+        "summary": "La 'Top Band' de radioaficionados en España (1810–2000 kHz), activa principalmente de noche.",
+        "whatYouHear": "Telegrafía CW (1810–1838 kHz), modos digitales FT8 (1840 kHz) y fonía en LSB (banda lateral inferior).",
+        "tips": [
+          "Por debajo de 10 MHz los radioaficionados usan por convenio LSB (Lower Sideband) para voz.",
+          "Una antena Loop Magnético rotatoria es la mejor aliada en pisos urbanos."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Cuadro Nacional de Atribución de Frecuencias (CNAF) — 160m"
+      }
+    },
+    {
+      "id": "es-ham-80m",
+      "name": "Radioaficionados 80m (España)",
+      "shortLabel": "80m EA",
+      "startHz": 3500000,
+      "endHz": 3800000,
+      "centerHz": 3710000,
+      "category": "amateur",
+      "recommended": { "mode": "LSB", "bandwidthHz": 2700, "stepHz": 500 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["hf-wire", "half-wave-dipole", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Excelente de tarde-noche para comunicados nacionales (NVIS) dentro de la península ibérica.",
+        "coaxNote": "Un dipolo horizontal a baja altura (5–10 m) irradia hacia arriba (NVIS) cubriendo toda España sin zona de silencio."
+      },
+      "learning": {
+        "summary": "Banda nocturna y regional por excelencia en España (3.5–3.8 MHz) muy usada en redes de emergencia REMER/URE.",
+        "whatYouHear": "Ruedas de charla EA en LSB por la noche (3.650–3.780 MHz), CW y FT8 en 3.573 MHz.",
+        "tips": [
+          "En 80 m la longitud de onda es ~80 metros: un dipolo horizontal completo mide ~38 metros de extremo a extremo.",
+          "Por el día la capa D absorbe casi toda la señal en 80 m; escúchala a partir del atardecer."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Propagación NVIS y banda de 80m ITU-1"
+      }
+    },
+    {
+      "id": "es-ham-60m",
+      "name": "Radioaficionados 60m (WRC-15 España)",
+      "shortLabel": "60m EA",
+      "startHz": 5351500,
+      "endHz": 5366500,
+      "centerHz": 5357000,
+      "category": "amateur",
+      "recommended": { "mode": "USB", "bandwidthHz": 2700, "stepHz": 500 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["hf-wire", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior con bajo nivel de interferencias industriales."
+      },
+      "learning": {
+        "summary": "Segmento estrecho atribuido tras la CMR-15 (5351.5–5366.5 kHz) en categoría secundaria en España.",
+        "whatYouHear": "Tráfico digital FT8 en 5357 kHz y comunicados experimentales CW/USB de baja potencia (15 W PIRE max).",
+        "tips": [
+          "Excepción importante de examen HAREC: aunque está por debajo de 10 MHz, en 60m se suele operar en USB por compatibilidad con servicios fijos."
+        ],
+        "difficulty": "advanced",
+        "harecTopic": "Atribución secundaria 60m WRC-15"
+      }
+    },
+    {
+      "id": "es-ham-40m",
+      "name": "Radioaficionados 40m (España)",
+      "shortLabel": "40m EA",
+      "startHz": 7000000,
+      "endHz": 7200000,
+      "centerHz": 7100000,
+      "category": "amateur",
+      "recommended": { "mode": "LSB", "bandwidthHz": 2700, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["hf-wire", "half-wave-dipole", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Funciona casi 24 horas: cobertura europea de día y DX intercontinental de noche. Alejar de fuentes de alimentación.",
+        "coaxNote": "Longitud de onda ~42 m; dipolo completo ~20 m."
+      },
+      "learning": {
+        "summary": "La banda HF más popular en Europa y España (7.000–7.200 MHz), activa a cualquier hora del día.",
+        "whatYouHear": "CW en 7.000–7.040 MHz, FT8 fortísimo en 7.074 MHz y fonía europea/española en LSB entre 7.060 y 7.200 MHz.",
+        "tips": [
+          "Si escuchas voces como 'pato Donald', estás en USB en lugar de LSB.",
+          "Es la mejor banda para aprender cómo funciona el skip ionosférico entre día y noche."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Plan de bandas IARU R1 40m y banda lateral LSB"
+      }
+    },
+    {
+      "id": "es-ham-30m",
+      "name": "Radioaficionados 30m (Solo CW/Digitales)",
+      "shortLabel": "30m CW/DIG",
+      "startHz": 10100000,
+      "endHz": 10150000,
+      "centerHz": 10136000,
+      "category": "amateur",
+      "recommended": { "mode": "CW", "bandwidthHz": 800, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["hf-wire", "mag-loop"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior o balcón con cable largo / loop."
+      },
+      "learning": {
+        "summary": "Banda WARC exclusiva para telegrafía (CW) y modos digitales estrechos (sin fonía).",
+        "whatYouHear": "Pitidos limpios de Morse y el sonido característico de FT8 en 10.136 MHz (USB).",
+        "tips": [
+          "Para modos digitales como FT8 siempre se usa USB incluso cuando cambia el límite de voz."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Bandas WARC sin concursos y segmentos sin fonía"
+      }
+    },
+    {
+      "id": "es-ham-20m",
+      "name": "Radioaficionados 20m (Banda DX Diurna)",
+      "shortLabel": "20m DX",
+      "startHz": 14000000,
+      "endHz": 14350000,
+      "centerHz": 14195000,
+      "category": "amateur",
+      "recommended": { "mode": "USB", "bandwidthHz": 2700, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["half-wave-dipole", "yagi-directional", "hf-wire"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Con cielo despejado hacia el horizonte; de día permite escuchar América, África y Asia con facilidad.",
+        "coaxNote": "Un dipolo resonante en 20m mide ~10 metros en total."
+      },
+      "learning": {
+        "summary": "La reina de la larga distancia (DX) durante las horas solares (14.000–14.350 MHz).",
+        "whatYouHear": "Fonía en USB (14.100–14.350 MHz), balizas internacionales IBP en 14.100 MHz y FT8 en 14.074 MHz.",
+        "tips": [
+          "A partir de 10 MHz todas las bandas de radioaficionado usan USB (Upper Sideband) para voz.",
+          "Escucha 14.100 MHz durante 3 minutos para comprobar en qué continentes está abierta la propagación."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Propagación DX diurna en capa F2 y cambio a USB"
+      }
+    },
+    {
+      "id": "es-ham-15m-10m",
+      "name": "Radioaficionados 15m y 10m (Solares)",
+      "shortLabel": "15m / 10m",
+      "startHz": 21000000,
+      "endHz": 29700000,
+      "centerHz": 28400000,
+      "category": "amateur",
+      "recommended": { "mode": "USB", "bandwidthHz": 2700, "stepHz": 500 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["half-wave-dipole", "quarter-wave", "yagi-directional"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Balcón o terraza: en 28 MHz (10m) un monopolo vertical λ/4 mide ~2.5 m, ya viable en un piso."
+      },
+      "learning": {
+        "summary": "Bandas altas de HF muy dependientes del ciclo solar y esporádica E de verano.",
+        "whatYouHear": "USB en 21.200–21.450 y 28.300–28.500 MHz, balizas CW en 28.2 MHz y repetidores FM en 29.6 MHz.",
+        "tips": [
+          "En 10m (28 MHz) los RTL-SDR ya reciben directamente sin upconverter ni modo directo."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "es-cb-27",
+      "name": "Banda Ciudadana CB-27 (España)",
+      "shortLabel": "CB 27 MHz",
+      "startHz": 26965000,
+      "endHz": 27405000,
+      "centerHz": 27185000,
+      "category": "pmr-cb",
+      "recommended": { "mode": "AM", "bandwidthHz": 10000, "stepHz": 10000, "squelchDb": -72 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "hf-wire"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Tejado o zona alta con buen plano de masa; las señales locales usan vertical, pero en verano aparece propagación esporádica europea."
+      },
+      "learning": {
+        "summary": "40 canales libres de licencia en España desde 26.965 hasta 27.405 MHz (AM/FM/SSB).",
+        "whatYouHear": "Camioneros en Canal 19 (27.185 MHz AM), llamadas DX en Canal 38 LSB o FM europea en verano.",
+        "tips": [
+          "Canal 9 (27.065 MHz) histórico de emergencias y Canal 19 (27.185 MHz) de carretera."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "es-ham-6m",
+      "name": "Radioaficionados 6m ('Banda Mágica')",
+      "shortLabel": "6m Magic",
+      "startHz": 50000000,
+      "endHz": 52000000,
+      "centerHz": 50313000,
+      "category": "amateur",
+      "recommended": { "mode": "USB", "bandwidthHz": 2700, "stepHz": 500 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["half-wave-dipole", "yagi-directional"],
+        "propagation": "ionospheric-skywave",
+        "idealLocation": "Exterior despejado; longitud de onda ~6 m (dipolo ~2.85 m)."
+      },
+      "learning": {
+        "summary": "Frontera entre HF y VHF: normalmente solo alcance local, pero en mayo–agosto se abre por Esporádica-E cruzando Europa.",
+        "whatYouHear": "FT8 en 50.313 MHz, balizas CW en 50.0–50.1 MHz y contactos USB inesperados a miles de kilómetros.",
+        "tips": [
+          "Si tienes antena horizontal para 6m, mantén la misma polarización que el resto de operadores DX de VHF."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "Propagación Esporádica-E en VHF baja"
+      }
+    },
+    {
+      "id": "es-fm-broadcast",
+      "name": "Radiodifusión FM España",
+      "shortLabel": "FM 87.5-108",
+      "startHz": 87500000,
+      "endHz": 108000000,
+      "centerHz": 98000000,
+      "category": "broadcast",
+      "recommended": { "mode": "WFM", "bandwidthHz": 200000, "stepHz": 100000, "deemphasisUs": 50 },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["half-wave-dipole", "quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Cualquier ubicación interior o ventana recibe emisoras locales; recuerda usar filtro FM Notch si buscas señales débiles fuera de esta banda.",
+        "coaxNote": "En Europa la pre-énfasis/de-énfasis FM es de 50 µs (en EE. UU. es 75 µs)."
+      },
+      "learning": {
+        "summary": "Emisoras comerciales de FM en España con desviación de ±75 kHz, estéreo multiplex y subportadora RDS a 57 kHz.",
+        "whatYouHear": "Música y voz en alta fidelidad junto con texto RDS (nombre de emisora, canción, AF).",
+        "tips": [
+          "Usa de-énfasis de 50 µs en Europa para evitar agudos estridentes.",
+          "Como estas emisoras transmiten con kilovatios, son el #1 culpable de sobrecargar receptores SDR baratos cuando subes demasiado la ganancia."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "De-énfasis 50 µs y sobrecarga por señales fuertes"
+      }
+    },
+    {
+      "id": "es-ham-2m",
+      "name": "Radioaficionados 2m España (VHF)",
+      "shortLabel": "2m EA",
+      "startHz": 144000000,
+      "endHz": 146000000,
+      "centerHz": 145500000,
+      "category": "amateur",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 12500, "squelchDb": -75 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole", "yagi-directional"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Ventana alta, balcón o tejado para alcanzar repetidores locales en montañas (con desplazamiento -600 kHz).",
+        "coaxNote": "Longitud de onda ~2.07 m: monopolo λ/4 ≈ 49 cm; dipolo λ/2 ≈ 98 cm."
+      },
+      "learning": {
+        "summary": "La banda VHF estrella para iniciarse en España (144–146 MHz): repetidores FM, APRS, satélites y SSB.",
+        "whatYouHear": "Repetidores FM locales (145.600–145.7875 MHz), canal de llamada 145.500 MHz, APRS digital en 144.800 MHz y la ISS en 145.800 MHz.",
+        "tips": [
+          "FM local usa polarización vertical, mientras que DX en SSB/CW (144.000–144.400 MHz) usa polarización horizontal.",
+          "Si escuchas en 144.800 MHz paquetes cortos 'chirp', es telemetría APRS de posición."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "Plan de bandas 2m IARU R1 y repetidores (-600 kHz)"
+      }
+    },
+    {
+      "id": "es-dab-plus",
+      "name": "Radio Digital DAB+ España (Banda III)",
+      "shortLabel": "DAB+ VHF",
+      "startHz": 174000000,
+      "endHz": 230000000,
+      "centerHz": 195936000,
+      "category": "broadcast",
+      "recommended": { "mode": "RAW", "bandwidthHz": 1536000, "stepHz": 1712000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "En España las emisiones DAB+ operan principalmente en Madrid, Barcelona y grandes áreas metropolitanas; ventana o exterior."
+      },
+      "learning": {
+        "summary": "Bloques OFDM rectangulares de 1.536 MHz de ancho para radio digital terrestre DAB/DAB+.",
+        "whatYouHear": "No suena como voz analógica; verás un bloque plano y muy nítido en el waterfall.",
+        "tips": [
+          "Es uno de los patrones visuales más fáciles de identificar en un espectrograma por su forma perfectamente cuadrada."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "es-ham-70cm",
+      "name": "Radioaficionados 70cm España (UHF)",
+      "shortLabel": "70cm EA",
+      "startHz": 430000000,
+      "endHz": 440000000,
+      "centerHz": 433500000,
+      "category": "amateur",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 12500, "squelchDb": -75 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "yagi-directional", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Balcón o tejado; en UHF los edificios bloquean más la señal pero un elemento λ/4 mide solo ~16.4 cm.",
+        "coaxNote": "Cuidado con cables largos y finos: a 435 MHz 10 m de RG-58 pierden ~3.3 dB (más de la mitad de potencia)."
+      },
+      "learning": {
+        "summary": "Banda UHF de radioaficionados (430–440 MHz) compartida en 433–434 MHz con dispositivos ISM/domótica.",
+        "whatYouHear": "Repetidores FM/DMR/D-STAR (+7.6 MHz o -7.6 MHz según canal), enlaces de satélite en 435–438 MHz y sensores 433 MHz.",
+        "tips": [
+          "En 433.92 MHz oirás pulsos cortos de mandos de garaje, estaciones meteorológicas y llaves de coche."
+        ],
+        "difficulty": "beginner",
+        "harecTopic": "UHF 70cm, compatibilidad ISM y atenuación en cable"
+      }
+    },
+    {
+      "id": "es-pmr446",
+      "name": "PMR446 Walkie-Talkies Sin Licencia",
+      "shortLabel": "PMR446",
+      "startHz": 446000000,
+      "endHz": 446200000,
+      "centerHz": 446006250,
+      "category": "pmr-cb",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 12500, "squelchDb": -72 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Cerca de ventana o balcón en entornos urbanos; potencia legal máxima 0.5 W.",
+        "coaxNote": "Polarización vertical: los walkie-talkies siempre llevan antena vertical en la mano."
+      },
+      "learning": {
+        "summary": "16 canales analógicos NFM (446.00625 a 446.19375 MHz en pasos de 12.5 kHz) y canales digitales dPMR446.",
+        "whatYouHear": "Excursionistas, obras, eventos, centros comerciales y niños jugando con walkie-talkies (a menudo con subtonos CTCSS).",
+        "tips": [
+          "Primer canal analógico exacto: 446.00625 MHz (¡ojo al desplazamiento de +6.25 kHz!).",
+          "Activa Squelch alrededor de -70 dBFS para silenciar el ruido blanco cuando nadie pulsa PTT."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "es-tdt-uhf",
+      "name": "Televisión Digital Terrestre (TDT DVB-T España)",
+      "shortLabel": "TDT UHF",
+      "startHz": 470000000,
+      "endHz": 694000000,
+      "centerHz": 546000000,
+      "category": "broadcast",
+      "recommended": { "mode": "RAW", "bandwidthHz": 8000000, "stepHz": 8000000 },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["yagi-directional", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Antenas colectivas horizontales en tejados; señal muy potente en zonas urbanas."
+      },
+      "learning": {
+        "summary": "Múltiplex de TDT en canales de 8 MHz de ancho entre 470 y 694 MHz (tras el Segundo Dividendo Digital que cedió 700 MHz al 5G).",
+        "whatYouHear": "Mesetas OFDM de 7.61 MHz de ancho en el espectro, ideales para comprobar el funcionamiento y calibración del receptor.",
+        "tips": [
+          "Las antenas Yagi de TV en los tejados están montadas en horizontal porque la TDT española emite casi toda en polarización horizontal."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "es-srd-868-lora",
+      "name": "ISM / SRD 868 MHz & LoRa / Meshtastic EU",
+      "shortLabel": "EU868 LoRa",
+      "startHz": 863000000,
+      "endHz": 870000000,
+      "centerHz": 869525000,
+      "category": "ism-iot",
+      "recommended": { "mode": "RAW", "bandwidthHz": 250000, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Ventana o exterior; longitud de onda ~34.5 cm (monopolo λ/4 ≈ 8.2 cm)."
+      },
+      "learning": {
+        "summary": "Banda europea sin licencia para telemetría IoT, alarmas, LoRaWAN (868.1/868.3/868.5 MHz) y Meshtastic EU (869.525 MHz).",
+        "whatYouHear": "En el waterfall verás líneas diagonales características ('chirps' CSS) que suben o bajan en frecuencia.",
+        "tips": [
+          "La modulación LoRa CSS es inconfundible en el waterfall: son trazos inclinados muy limpios."
+        ],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "theme-pmr-ism-iot",
+  "name": "PMR446, CB, Sensores 433 & IoT LoRa",
+  "kind": "theme",
+  "code": "IOT",
+  "description": "Bandas sin licencia ideales para empezar en casa: walkie-talkies PMR446, sensores meteorológicos 433.92 MHz, CB-27 y redes LoRa/Meshtastic.",
+  "color": "#F97316",
+  "defaultEnabled": true,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "iot-pmr446-16ch",
+      "name": "PMR446 Canales 1–16 (446.00625–446.19375 MHz)",
+      "shortLabel": "PMR446 1-16",
+      "startHz": 446000000,
+      "endHz": 446200000,
+      "centerHz": 446093750,
+      "category": "pmr-cb",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 12500, "squelchDb": -72 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Cualquier ventana o balcón urbano; muy fácil de probar con dos walkies baratos.",
+        "coaxNote": "Longitud de onda ~67.2 cm: una antenita de apenas 16.0 cm ya es resonante en λ/4."
+      },
+      "learning": {
+        "summary": "Los 16 canales libres europeos PMR446 con paso de 12.5 kHz y offset inicial de +6.25 kHz.",
+        "whatYouHear": "Conversaciones NFM locales y tráfico digital dPMR/DMR446 en la parte superior.",
+        "tips": [
+          "Si sintonizas un múltiplo redondo como 446.000 MHz quedarás desplazado medio canal respecto al canal 1 (446.00625 MHz)."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "iot-ism-433",
+      "name": "ISM / LPD 433.92 MHz (Sensores & Mandos)",
+      "shortLabel": "ISM 433.92",
+      "startHz": 433050000,
+      "endHz": 434790000,
+      "centerHz": 433920000,
+      "category": "ism-iot",
+      "recommended": { "mode": "AM", "bandwidthHz": 60000, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Incluso dentro de casa recibirás docenas de estaciones meteorológicas y mandos del vecindario.",
+        "coaxNote": "Para señales OOK (On-Off Keying), poner modo AM revela el tren de pulsos."
+      },
+      "learning": {
+        "summary": "La banda doméstica más activa de Europa: termómetros inalámbricos, sensores de lluvia, timbres, alarmas y llaves.",
+        "whatYouHear": "Chasquidos cortos cada 30–60 segundos alrededor de 433.920 MHz.",
+        "tips": [
+          "Pasa a modo AM o RAW con 50–100 kHz de ancho para ver claramente las ráfagas OOK/FSK."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "iot-lora-868",
+      "name": "LoRaWAN / Meshtastic EU868",
+      "shortLabel": "LoRa EU868",
+      "startHz": 868000000,
+      "endHz": 869700000,
+      "centerHz": 869525000,
+      "category": "ism-iot",
+      "recommended": { "mode": "RAW", "bandwidthHz": 250000, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Ventana o tejado; en 868 MHz un monopolo λ/4 mide apenas 8.2 cm."
+      },
+      "learning": {
+        "summary": "Canales LoRaWAN (868.1, 868.3, 868.5 MHz) y malla comunitaria Meshtastic LongFast en 869.525 MHz.",
+        "whatYouHear": "Trazos diagonales CSS en el waterfall capaces de viajar decenas de kilómetros con solo 25 mW.",
+        "tips": [
+          "Observa la duración y pendiente del chirp: mayor Spreading Factor (SF11/SF12) dura más tiempo pero atraviesa mucho más ruido."
+        ],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}

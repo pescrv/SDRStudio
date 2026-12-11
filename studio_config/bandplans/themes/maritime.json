@@ -1,0 +1,80 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "theme-maritime",
+  "name": "Marítimo, Socorro & AIS",
+  "kind": "theme",
+  "code": "MAR",
+  "description": "NAVTEX en onda media, llamadas de socorro GMDSS/DSC, Canal 16 VHF y rastreo de barcos AIS en tiempo real.",
+  "color": "#06B6D4",
+  "defaultEnabled": false,
+  "author": "SDRStudio",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "mar-navtex-518",
+      "name": "NAVTEX Internacional (518 kHz)",
+      "shortLabel": "NAVTEX 518",
+      "startHz": 516500,
+      "endHz": 519500,
+      "centerHz": 518000,
+      "category": "maritime",
+      "recommended": { "mode": "USB", "bandwidthHz": 500, "stepHz": 100 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["mag-loop", "hf-wire"],
+        "propagation": "groundwave",
+        "idealLocation": "Costa o exterior con antena magnética para evitar ruido eléctrico doméstico."
+      },
+      "learning": {
+        "summary": "Boletines marítimos de seguridad y meteorología en SITOR-B (100 baudios FSK ±85 Hz).",
+        "whatYouHear": "Trinos FSK constantes por turnos horarios de cada estación costera.",
+        "tips": ["En 490 kHz emiten en idioma nacional y en 518 kHz en inglés internacional."],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "mar-vhf-ch16",
+      "name": "Canal 16 Marítimo Socorro & Llamada (156.800 MHz)",
+      "shortLabel": "CH16 156.80",
+      "startHz": 156780000,
+      "endHz": 156820000,
+      "centerHz": 156800000,
+      "category": "maritime",
+      "recommended": { "mode": "NFM", "bandwidthHz": 12500, "stepHz": 25000, "squelchDb": -72 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Zonas costeras o miradores elevados; antena vertical."
+      },
+      "learning": {
+        "summary": "Canal universal VHF de llamada, seguridad y socorro marítimo (MAYDAY / PAN-PAN / SECURITE).",
+        "whatYouHear": "Llamadas de Salvamento Marítimo, avisos a navegantes y coordinación inicial antes de pasar a canal de trabajo.",
+        "tips": ["Canal 70 (156.525 MHz) está reservado únicamente a llamadas digitales selectivas DSC."],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "mar-ais-162",
+      "name": "AIS Posición de Buques (161.975 & 162.025 MHz)",
+      "shortLabel": "AIS A/B",
+      "startHz": 161950000,
+      "endHz": 162050000,
+      "centerHz": 162000000,
+      "category": "maritime",
+      "recommended": { "mode": "NFM", "bandwidthHz": 25000, "stepHz": 25000 },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Costa o altura con vista al mar; un dipolo/monopolo vertical centrado en 162 MHz (~45 cm λ/4)."
+      },
+      "learning": {
+        "summary": "Dos canales gemelos (AIS-1 161.975 MHz y AIS-2 162.025 MHz) donde los barcos emiten MMSI, rumbo, eslora y posición GPS en GMSK 9600 bps.",
+        "whatYouHear": "Ráfagas rápidas cada pocos segundos en dos líneas paralelas del waterfall.",
+        "tips": ["En 162 MHz no uses filtro estrecho: necesita al menos 25 kHz para no distorsionar GMSK a 9600 bps."],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}
