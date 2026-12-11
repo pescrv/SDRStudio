@@ -7,6 +7,7 @@ import {
   Layers,
   Pause,
   Play,
+  Radar,
   Radio,
   Search,
   Sliders,
@@ -83,28 +84,28 @@ export const TopBar: React.FC<TopBarProps> = ({
           : 'bg-rose-400';
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-[#0B0F17]/95 px-3 py-2 backdrop-blur-md">
+    <header className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 border-b border-slate-800/90 bg-[#0B0F17]/95 px-3 py-1.5 backdrop-blur-md">
       {/* Brand + Play */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/20 to-indigo-600/20 text-cyan-300 shadow-inner">
-            <Radio className="h-5 w-5" />
+      <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-500/30 bg-gradient-to-br from-cyan-500/20 to-indigo-600/20 text-cyan-300 shadow-inner">
+            <Radio className="h-4 w-4" />
           </div>
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="text-sm font-bold tracking-tight text-white">SDRStudio</span>
-              <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+              <span className="rounded bg-cyan-500/15 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-cyan-300">
                 2026
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Powered by SDR++ Core</p>
+            <p className="text-[10px] text-slate-400">SDR++ Core</p>
           </div>
         </div>
 
         <button
           type="button"
           onClick={onTogglePlay}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
             state.running
               ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
               : 'border border-cyan-500/40 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30'
@@ -116,7 +117,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
 
         {/* Per-digit Frequency Readout */}
-        <div className="flex items-center rounded-xl border border-slate-800 bg-[#07090E] px-2.5 py-1 shadow-inner">
+        <div className="flex items-center rounded-xl border border-slate-800 bg-[#07090E] px-2 py-0.5 shadow-inner">
           {editingDirect ? (
             <form
               onSubmit={(e) => {
@@ -154,7 +155,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         nudgeDigit(idx, e.deltaY < 0 ? 1 : -1);
                       }}
                       title="Click: +1 · Click derecho: -1 · Rueda del ratón: ajustar dígito"
-                      className={`font-mono-tabular rounded px-0.5 text-lg font-bold transition hover:bg-cyan-500/20 hover:text-cyan-200 ${
+                      className={`font-mono-tabular rounded px-0.5 text-base font-bold transition hover:bg-cyan-500/20 hover:text-cyan-200 ${
                         isLeadingZero
                           ? 'text-slate-700'
                           : idx < 4
@@ -186,11 +187,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
 
       {/* Workspace Tabs */}
-      <nav className="flex items-center rounded-xl border border-slate-800 bg-[#080B11] p-1">
+      <nav className="flex items-center rounded-xl border border-slate-800 bg-[#080B11] p-0.5">
         <button
           type="button"
           onClick={() => onChangeTab('explorer')}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
             activeTab === 'explorer'
               ? 'bg-cyan-500/20 text-cyan-200 shadow-sm'
               : 'text-slate-400 hover:text-slate-200'
@@ -201,8 +202,20 @@ export const TopBar: React.FC<TopBarProps> = ({
         </button>
         <button
           type="button"
+          onClick={() => onChangeTab('decoders')}
+          className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
+            activeTab === 'decoders'
+              ? 'bg-emerald-500/20 text-emerald-200 shadow-sm'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <Radar className="h-3.5 w-3.5" />
+          Decodificadores
+        </button>
+        <button
+          type="button"
           onClick={() => onChangeTab('pro')}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
             activeTab === 'pro'
               ? 'bg-indigo-500/25 text-indigo-200 shadow-sm'
               : 'text-slate-400 hover:text-slate-200'
@@ -214,23 +227,23 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onChangeTab('academy')}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
             activeTab === 'academy'
               ? 'bg-amber-500/20 text-amber-200 shadow-sm'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />
-          Academia RF & Antenas
+          Academia RF
         </button>
       </nav>
 
       {/* Right actions */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={onOpenBandplans}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-white"
+          className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1 text-xs font-medium text-slate-300 transition hover:border-cyan-500/40 hover:text-white"
           title="Gestionar mapas de frecuencia por región y temática (JSON)"
         >
           <Layers className="h-3.5 w-3.5 text-amber-400" />
@@ -241,16 +254,17 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={() => onChangeEngineMode(state.engineMode === 'sandbox' ? 'bridge' : 'sandbox')}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+          className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
           title="Alternar entre Sandbox RF didáctico y motor C++ SDR++ Bridge (WebSocket)"
         >
           <span className={`h-2 w-2 rounded-full ${bridgeDot}`} />
           <Cpu className="h-3.5 w-3.5 text-slate-400" />
-          <span>{state.engineMode === 'sandbox' ? 'Sandbox RF' : 'SDR++ Bridge'}</span>
+          <span className="hidden 2xl:inline">{state.engineMode === 'sandbox' ? 'Sandbox RF' : 'SDR++ Bridge'}</span>
+          <span className="2xl:hidden">{state.engineMode === 'sandbox' ? 'Sandbox' : 'Bridge'}</span>
         </button>
 
         {/* Audio */}
-        <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1">
+        <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 px-1.5 py-1">
           <button
             type="button"
             onClick={onToggleAudio}
@@ -259,7 +273,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             }`}
             title={state.audioEnabled ? 'Silenciar audio monitor' : 'Activar monitor de audio'}
           >
-            {state.audioEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            {state.audioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
           </button>
           <input
             type="range"
@@ -268,7 +282,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             step={0.05}
             value={state.audioVolume}
             onChange={(e) => onSetVolume(parseFloat(e.target.value))}
-            className="h-1 w-14 accent-cyan-400"
+            className="h-1 w-10 accent-cyan-400"
             title="Volumen"
           />
         </div>
@@ -277,20 +291,18 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-cyan-500/40 hover:text-white"
+          className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 px-2 py-1 text-xs text-slate-300 transition hover:border-cyan-500/40 hover:text-white"
           title="Paleta de comandos y frecuencias (Ctrl/Cmd + K)"
         >
           <Search className="h-3.5 w-3.5 text-cyan-400" />
-          <span className="hidden sm:inline">Buscar</span>
           <kbd className="rounded border border-slate-700 bg-slate-800 px-1 text-[10px] text-slate-400">
             Ctrl+K
           </kbd>
         </button>
 
         {/* Live SNR pill */}
-        <div className="hidden xl:flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/80 px-2.5 py-1 text-xs">
+        <div className="hidden lg:flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-xs">
           <AudioLines className="h-3.5 w-3.5 text-emerald-400" />
-          <span className="text-slate-400">SNR</span>
           <span className="font-mono-tabular font-semibold text-emerald-300">{state.snrDb.toFixed(1)} dB</span>
         </div>
       </div>

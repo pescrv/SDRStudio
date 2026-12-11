@@ -26,6 +26,8 @@ import { SpectrumWaterfall } from '@/components/SpectrumWaterfall';
 import { ControlDock } from '@/components/ControlDock';
 import { BandplanManagerModal } from '@/components/BandplanManagerModal';
 import { CommandPalette } from '@/components/CommandPalette';
+import type { DecoderId, DecoderPreset } from '@/decoders/types';
+import { DecodersHub } from '@/components/decoders/DecodersHub';
 import { SignalInspectorCard } from '@/components/learning/SignalInspectorCard';
 import { AntennaLab } from '@/components/learning/AntennaLab';
 import { DspXrayPanel } from '@/components/learning/DspXrayPanel';
@@ -40,6 +42,7 @@ const INITIAL_STATE: StudioState = {
   bridgeError: null,
   bridgeSources: [],
   selectedSource: '',
+  nativeDecoders: [],
 
   running: true,
   centerFreqHz: 145_800_000,
@@ -99,6 +102,7 @@ const INITIAL_STATE: StudioState = {
 export const App: React.FC = () => {
   const [state, setState] = useState<StudioState>(INITIAL_STATE);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('explorer');
+  const [activeDecoderId, setActiveDecoderId] = useState<DecoderId>('adsb');
   const [latestFrame, setLatestFrame] = useState<FftFrame | null>(null);
   const [bandplanModalOpen, setBandplanModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -218,6 +222,7 @@ export const App: React.FC = () => {
           fftMaxDb: remote.fftMax,
           bridgeSources: remote.sources ?? [],
           selectedSource: remote.sources?.[0] ?? prev.selectedSource,
+          nativeDecoders: remote.decoders ?? prev.nativeDecoders,
           vfos:
             remote.vfos && remote.vfos.length > 0
               ? remote.vfos.map((rv, idx) => ({
@@ -284,6 +289,19 @@ export const App: React.FC = () => {
     }, 1000);
     return () => window.clearInterval(id);
   }, [state.recording]);
+
+  // Pre-seed initial waterfall history on startup or when center frequency jumps in sandbox mode
+  const seedFrames = useMemo<FftFrame[]>(() => {
+    if (state.engineMode !== 'sandbox') return [];
+    const baseState = stateRef.current;
+    const frames: FftFrame[] = [];
+    const nowSec = performance.now() / 1000;
+    for (let i = 0; i < 120; i++) {
+      const t = nowSec - (120 - i) * 0.08;
+      frames.push(generateSyntheticFft({ ...baseState, centerFreqHz: state.centerFreqHz }, t).frame);
+    }
+    return frames;
+  }, [state.centerFreqHz, state.engineMode]);
 
   const sendBridgeIfConnected = useCallback((method: string, params: Record<string, unknown>) => {
     if (stateRef.current.engineMode === 'bridge' && bridgeRef.current?.isConnected()) {
@@ -353,6 +371,33 @@ export const App: React.FC = () => {
       });
       sendBridgeIfConnected('radio.setMode', { mode: band.recommended.mode });
       sendBridgeIfConnected('radio.setBandwidth', { bandwidth: band.recommended.bandwidthHz });
+    },
+    [handleTuneActive, sendBridgeIfConnected]
+  );
+
+  const handleSelectDecoder = useCallback(
+    (preset: DecoderPreset, alsoOptimizeAntenna = false) => {
+      setActiveDecoderId(preset.id);
+      handleTuneActive(preset.freqHz);
+      setState((prev) => ({
+        ...prev,
+        stepHz: preset.stepHz,
+        antennaId: alsoOptimizeAntenna ? preset.recommendedAntenna : prev.antennaId,
+        rxPolarization: alsoOptimizeAntenna ? preset.txPolarization : prev.rxPolarization,
+        locationId: alsoOptimizeAntenna && preset.id === 'adsb' ? 'rooftop' : prev.locationId,
+        coaxId: alsoOptimizeAntenna && preset.id === 'adsb' ? 'lmr400' : prev.coaxId,
+        vfos: prev.vfos.map((v) =>
+          v.id === prev.selectedVfoId
+            ? {
+                ...v,
+                mode: preset.mode,
+                bandwidthHz: Math.min(prev.sampleRateHz * 0.9, preset.bandwidthHz),
+              }
+            : v
+        ),
+      }));
+      sendBridgeIfConnected('radio.setMode', { mode: preset.mode });
+      sendBridgeIfConnected('radio.setBandwidth', { bandwidth: preset.bandwidthHz });
     },
     [handleTuneActive, sendBridgeIfConnected]
   );
@@ -492,9 +537,51 @@ export const App: React.FC = () => {
         {/* Main Workspace Split */}
         <div className="flex flex-1 flex-col gap-3 lg:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-3">
+            {activeTab === 'decoders' && (
+              <DecodersHub
+                state={state}
+                activeDecoderId={activeDecoderId}
+                onSelectDecoder={handleSelectDecoder}
+                onToggleNativeDecoder={(instance, enabled) => {
+                  setState((prev) => ({
+                    ...prev,
+                    nativeDecoders: prev.nativeDecoders.map((nd) =>
+                      nd.instance === instance ? { ...nd, enabled } : nd
+                    ),
+                  }));
+                  sendBridgeIfConnected('decoders.setEnabled', { instance, enabled });
+                }}
+              />
+            )}
+
+            {activeTab === 'academy' && (
+              <AntennaLab
+                frequencyHz={tunedFreqHz}
+                activeBand={activeBand}
+                antennaId={state.antennaId}
+                rxPolarization={state.rxPolarization}
+                locationId={state.locationId}
+                antennaHeightM={state.antennaHeightM}
+                coaxId={state.coaxId}
+                coaxLengthM={state.coaxLengthM}
+                onTuneFreq={handleTuneActive}
+                onSelectAntenna={(antennaId, defaultPol) =>
+                  setState((prev) => ({ ...prev, antennaId, rxPolarization: defaultPol }))
+                }
+                onSetPolarization={(rxPolarization) => setState((prev) => ({ ...prev, rxPolarization }))}
+                onSetLocation={(locationId, defaultHeightM) =>
+                  setState((prev) => ({ ...prev, locationId, antennaHeightM: defaultHeightM }))
+                }
+                onSetHeight={(antennaHeightM) => setState((prev) => ({ ...prev, antennaHeightM }))}
+                onSetCoax={(coaxId, coaxLengthM) => setState((prev) => ({ ...prev, coaxId, coaxLengthM }))}
+              />
+            )}
+
             <SpectrumWaterfall
               state={state}
               latestFrame={latestFrame}
+              seedFrames={seedFrames}
+              compact={activeTab === 'decoders' || activeTab === 'academy' || activeTab === 'pro'}
               activeBands={activeBands}
               onTuneVfo={handleTuneVfo}
               onSetVfoBandwidth={(vfoId, bwHz) => {
@@ -520,38 +607,20 @@ export const App: React.FC = () => {
               }}
             />
 
-            <SignalInspectorCard
-              frequencyHz={tunedFreqHz}
-              activeBand={activeBand}
-              nearestBand={nearestBand}
-              onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
-              onJumpToBand={(band) => handleSelectBand(band, false)}
-            />
-
             {activeTab === 'pro' && <DspXrayPanel state={state} />}
+
+            {activeTab !== 'decoders' && (
+              <SignalInspectorCard
+                frequencyHz={tunedFreqHz}
+                activeBand={activeBand}
+                nearestBand={nearestBand}
+                onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
+                onJumpToBand={(band) => handleSelectBand(band, false)}
+              />
+            )}
 
             {activeTab === 'academy' && (
               <>
-                <AntennaLab
-                  frequencyHz={tunedFreqHz}
-                  activeBand={activeBand}
-                  antennaId={state.antennaId}
-                  rxPolarization={state.rxPolarization}
-                  locationId={state.locationId}
-                  antennaHeightM={state.antennaHeightM}
-                  coaxId={state.coaxId}
-                  coaxLengthM={state.coaxLengthM}
-                  onTuneFreq={handleTuneActive}
-                  onSelectAntenna={(antennaId, defaultPol) =>
-                    setState((prev) => ({ ...prev, antennaId, rxPolarization: defaultPol }))
-                  }
-                  onSetPolarization={(rxPolarization) => setState((prev) => ({ ...prev, rxPolarization }))}
-                  onSetLocation={(locationId, defaultHeightM) =>
-                    setState((prev) => ({ ...prev, locationId, antennaHeightM: defaultHeightM }))
-                  }
-                  onSetHeight={(antennaHeightM) => setState((prev) => ({ ...prev, antennaHeightM }))}
-                  onSetCoax={(coaxId, coaxLengthM) => setState((prev) => ({ ...prev, coaxId, coaxLengthM }))}
-                />
                 <DspXrayPanel state={state} />
                 <RadioQuests
                   state={state}
@@ -712,6 +781,7 @@ export const App: React.FC = () => {
         bands={activeBands}
         onClose={() => setPaletteOpen(false)}
         onSelectBand={(band) => handleSelectBand(band, false)}
+        onSelectDecoder={(preset) => handleSelectDecoder(preset, false)}
         onSelectAntenna={(ant: AntennaDef) =>
           setState((prev) => ({ ...prev, antennaId: ant.id, rxPolarization: ant.nativePolarization }))
         }

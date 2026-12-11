@@ -6,10 +6,12 @@ import type {
   PolarizationType,
 } from '@/rf/types';
 
+import type { NativeDecoderStatus } from '@/decoders/types';
+
 export type EngineMode = 'sandbox' | 'bridge';
 export type BridgeStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 export type ColormapId = 'inferno' | 'phosphor' | 'viridis' | 'classic';
-export type WorkspaceTab = 'explorer' | 'pro' | 'academy';
+export type WorkspaceTab = 'explorer' | 'decoders' | 'pro' | 'academy';
 
 export interface VfoState {
   id: string;
@@ -32,6 +34,7 @@ export interface StudioState {
   bridgeError: string | null;
   bridgeSources: string[];
   selectedSource: string;
+  nativeDecoders: NativeDecoderStatus[];
 
   running: boolean;
   centerFreqHz: number;

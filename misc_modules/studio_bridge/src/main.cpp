@@ -237,6 +237,33 @@ private:
         }
     }
 
+    json buildDecodersPayload() {
+        static const std::vector<std::string> kDecoderModules = {
+            "radio",
+            "pager_decoder",
+            "meteor_demodulator",
+            "vor_receiver",
+            "dab_decoder",
+            "atv_decoder",
+            "weather_sat_decoder",
+            "kg_sstv_decoder",
+            "m17_decoder"
+        };
+        json list = json::array();
+        for (const auto& [instName, instEntry] : core::moduleManager.instances) {
+            std::string modName = core::moduleManager.getInstanceModuleName(instName);
+            if (std::find(kDecoderModules.begin(), kDecoderModules.end(), modName) == kDecoderModules.end()) {
+                continue;
+            }
+            list.push_back({
+                { "instance", instName },
+                { "module", modName },
+                { "enabled", core::moduleManager.instanceEnabled(instName) }
+            });
+        }
+        return list;
+    }
+
     json buildStatePayload() {
         json state;
         state["running"] = gui::mainWindow.isPlaying();
@@ -280,6 +307,7 @@ private:
             radio["squelchLevel"] = sqLvl;
         }
         state["radio"] = radio;
+        state["decoders"] = buildDecodersPayload();
         return state;
     }
 
@@ -396,6 +424,23 @@ private:
                 gui::waterfall.setFFTMax(maxDb);
                 gui::waterfall.setWaterfallMin(minDb);
                 gui::waterfall.setWaterfallMax(maxDb);
+                reply = { { "id", reqId }, { "ok", true }, { "result", buildStatePayload() } };
+            }
+            else if (method == "decoders.list") {
+                reply = { { "id", reqId }, { "ok", true }, { "result", { { "decoders", buildDecodersPayload() } } } };
+            }
+            else if (method == "decoders.setEnabled") {
+                std::string instName = params.value("instance", "");
+                bool targetEnabled = params.value("enabled", true);
+                if (instName.empty()) {
+                    throw std::runtime_error("Missing 'instance'");
+                }
+                int rc = targetEnabled
+                    ? core::moduleManager.enableInstance(instName)
+                    : core::moduleManager.disableInstance(instName);
+                if (rc != 0) {
+                    throw std::runtime_error("Decoder instance not found: " + instName);
+                }
                 reply = { { "id", reqId }, { "ok", true }, { "result", buildStatePayload() } };
             }
             else {

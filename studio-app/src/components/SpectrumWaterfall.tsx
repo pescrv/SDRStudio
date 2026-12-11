@@ -15,6 +15,8 @@ import type { ResolvedBand } from '@/rf/types';
 interface SpectrumWaterfallProps {
   state: StudioState;
   latestFrame: FftFrame | null;
+  seedFrames?: FftFrame[];
+  compact?: boolean;
   activeBands: ResolvedBand[];
   onTuneVfo: (vfoId: string, freqHz: number) => void;
   onSetVfoBandwidth: (vfoId: string, bwHz: number) => void;
@@ -194,6 +196,8 @@ function initWebGlWaterfall(canvas: HTMLCanvasElement, cmap: ColormapId): WebGlW
 export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
   state,
   latestFrame,
+  seedFrames,
+  compact = false,
   activeBands,
   onTuneVfo,
   onSetVfoBandwidth,
@@ -233,10 +237,41 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
   const viewLowHz = state.centerFreqHz + state.viewOffsetHz - state.viewBandwidthHz / 2;
   const viewHighHz = state.centerFreqHz + state.viewOffsetHz + state.viewBandwidthHz / 2;
 
-  // Visible bands inside current view span
-  const visibleBands = useMemo(() => {
-    return activeBands.filter((b) => b.endHz >= viewLowHz && b.startHz <= viewHighHz).slice(0, 14);
-  }, [activeBands, viewHighHz, viewLowHz]);
+  // Visible bands packed into non-overlapping lanes inside current view span
+  const packedBands = useMemo(() => {
+    const overlapping = activeBands.filter((b) => b.endHz >= viewLowHz && b.startHz <= viewHighHz);
+    // Prefer specific narrower bands first, then themes before broad region baselines
+    const sorted = [...overlapping].sort((a, b) => {
+      const spanDiff = (a.endHz - a.startHz) - (b.endHz - b.startHz);
+      if (spanDiff !== 0) return spanDiff;
+      return a.packKind === 'theme' ? -1 : 1;
+    });
+
+    const lanes: Array<Array<{ start: number; end: number }>> = [[], []];
+    const result: Array<{ band: ResolvedBand; leftPct: number; widthPct: number; lane: number }> = [];
+
+    for (const band of sorted) {
+      const leftPct = Math.max(0, ((band.startHz - viewLowHz) / state.viewBandwidthHz) * 100);
+      const rawRightPct = Math.min(100, ((band.endHz - viewLowHz) / state.viewBandwidthHz) * 100);
+      const widthPct = Math.max(5.5, rawRightPct - leftPct);
+      const visualEnd = Math.min(100, leftPct + widthPct);
+
+      let chosenLane = -1;
+      for (let l = 0; l < 2; l++) {
+        const collides = lanes[l].some((seg) => !(visualEnd <= seg.start + 0.4 || leftPct >= seg.end - 0.4));
+        if (!collides) {
+          chosenLane = l;
+          break;
+        }
+      }
+
+      if (chosenLane >= 0) {
+        lanes[chosenLane].push({ start: leftPct, end: visualEnd });
+        result.push({ band, leftPct, widthPct, lane: chosenLane });
+      }
+    }
+    return result;
+  }, [activeBands, state.viewBandwidthHz, viewHighHz, viewLowHz]);
 
   // Initialize WebGL2 waterfall once
   useEffect(() => {
@@ -262,6 +297,60 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
     gl.bindTexture(gl.TEXTURE_2D, lutTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, buildColormapLut(state.colormap));
   }, [state.colormap]);
+
+  // Pre-seed full waterfall texture + history buffer on initial load or band jump
+  useEffect(() => {
+    if (!seedFrames || seedFrames.length === 0) return;
+
+    const padded: FftFrame[] = [];
+    for (let r = 0; r < WF_ROWS; r++) {
+      padded.push(seedFrames[r % seedFrames.length]);
+    }
+    historyRef.current = padded;
+
+    const spanDb = Math.max(10, state.fftMaxDb - state.fftMinDb);
+    const fullTex = new Uint8Array(WF_WIDTH * WF_ROWS);
+    for (let r = 0; r < WF_ROWS; r++) {
+      const bins = padded[r].bins;
+      const rowOff = r * WF_WIDTH;
+      for (let x = 0; x < WF_WIDTH; x++) {
+        const idx = Math.floor((x / WF_WIDTH) * bins.length);
+        const norm = (bins[idx] - state.fftMinDb) / spanDb;
+        fullTex[rowOff + x] = Math.max(0, Math.min(255, Math.round(norm * 255)));
+      }
+    }
+
+    const renderer = glRef.current;
+    const canvas = wfCanvasRef.current;
+    if (renderer && canvas) {
+      const { gl, dataTex } = renderer;
+      gl.bindTexture(gl.TEXTURE_2D, dataTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, WF_WIDTH, WF_ROWS, 0, gl.RED, gl.UNSIGNED_BYTE, fullTex);
+      wfHeadRowRef.current = 0;
+    } else if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+          canvas.width = Math.max(320, canvas.clientWidth);
+          canvas.height = Math.max(120, canvas.clientHeight);
+        }
+        const lut = buildColormapLut(state.colormap);
+        const img = ctx.createImageData(canvas.width, canvas.height);
+        for (let y = 0; y < canvas.height; y++) {
+          const srcRow = Math.floor((y / canvas.height) * WF_ROWS) * WF_WIDTH;
+          for (let x = 0; x < canvas.width; x++) {
+            const val = fullTex[srcRow + Math.floor((x / canvas.width) * WF_WIDTH)];
+            const p = (y * canvas.width + x) * 4;
+            img.data[p + 0] = lut[val * 4 + 0];
+            img.data[p + 1] = lut[val * 4 + 1];
+            img.data[p + 2] = lut[val * 4 + 2];
+            img.data[p + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+    }
+  }, [seedFrames]);
 
   // Push incoming FFT frames into history & GPU waterfall texture
   useEffect(() => {
@@ -368,7 +457,9 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
       ctx.moveTo(0, y);
       ctx.lineTo(w, y);
       ctx.stroke();
-      ctx.fillText(`${db} dB`, 6, Math.max(12, y - 3));
+      if (y < h - 26 && y > 14) {
+        ctx.fillText(`${db} dB`, 6, y - 3);
+      }
     }
 
     const numFreqTicks = 8;
@@ -743,38 +834,35 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
         onWheel={handleWheel}
         className="relative flex flex-1 cursor-crosshair flex-col select-none"
       >
-        <div className="relative h-48 sm:h-56 w-full">
+        <div className={`relative w-full ${compact ? 'h-36 sm:h-40' : 'h-44 sm:h-48'}`}>
           <canvas ref={fftCanvasRef} className="h-full w-full block" />
         </div>
 
-        {/* Composable Bandplan Ribbon */}
-        <div className="relative h-7 border-y border-slate-800/80 bg-[#0A0F18] overflow-hidden">
-          {visibleBands.map((band) => {
-            const leftPct = Math.max(0, ((band.startHz - viewLowHz) / state.viewBandwidthHz) * 100);
-            const rightPct = Math.min(100, ((band.endHz - viewLowHz) / state.viewBandwidthHz) * 100);
-            const widthPct = Math.max(4, rightPct - leftPct);
-            return (
-              <button
-                key={`${band.packId}-${band.id}`}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelectBand(band);
-                }}
-                style={{
-                  left: `${leftPct}%`,
-                  width: `${widthPct}%`,
-                  borderColor: band.packColor,
-                  backgroundColor: `${band.packColor}22`,
-                }}
-                title={`${band.name} (${band.packName}) · Click para sintonizar`}
-                className="absolute top-0.5 bottom-0.5 flex items-center justify-center overflow-hidden rounded border px-1.5 text-[10px] font-semibold text-white transition hover:brightness-125"
-              >
-                <span className="truncate">{band.shortLabel}</span>
-              </button>
-            );
-          })}
-          {visibleBands.length === 0 && (
+        {/* Composable Bandplan Ribbon (2 non-overlapping lanes) */}
+        <div className="relative h-11 border-y border-slate-800/80 bg-[#0A0F18] overflow-hidden">
+          {packedBands.map(({ band, leftPct, widthPct, lane }) => (
+            <button
+              key={`${band.packId}-${band.id}`}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectBand(band);
+              }}
+              style={{
+                left: `${leftPct}%`,
+                width: `${widthPct}%`,
+                top: lane === 0 ? '2px' : '22px',
+                height: '18px',
+                borderColor: band.packColor,
+                backgroundColor: `${band.packColor}22`,
+              }}
+              title={`${band.name} (${band.packName}) · Click para sintonizar`}
+              className="absolute flex items-center justify-center overflow-hidden rounded border px-1.5 text-[10px] font-semibold text-white transition hover:brightness-125"
+            >
+              <span className="truncate">{band.shortLabel}</span>
+            </button>
+          ))}
+          {packedBands.length === 0 && (
             <div className="flex h-full items-center justify-center text-[10px] text-slate-500">
               Sin bandas mapeadas en este tramo — abre Mapas o busca con Ctrl+K
             </div>
@@ -782,7 +870,7 @@ export const SpectrumWaterfall: React.FC<SpectrumWaterfallProps> = ({
         </div>
 
         {/* WebGL2 Waterfall */}
-        <div className="relative min-h-[210px] flex-1 w-full bg-[#05070C]">
+        <div className={`relative w-full bg-[#05070C] ${compact ? 'min-h-[140px] h-36' : 'min-h-[190px] flex-1'}`}>
           <canvas ref={wfCanvasRef} className="h-full w-full block" />
         </div>
       </div>

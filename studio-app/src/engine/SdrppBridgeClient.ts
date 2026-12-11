@@ -24,6 +24,11 @@ export interface BridgeRemoteState {
     bandwidth?: number;
     squelchLevel?: number;
   };
+  decoders?: Array<{
+    instance: string;
+    module: string;
+    enabled: boolean;
+  }>;
 }
 
 interface PendingRpc {

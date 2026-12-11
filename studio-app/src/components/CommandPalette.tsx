@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Antenna, Compass, Radio, Search, Sparkles } from 'lucide-react';
+import { DECODER_CATALOG } from '@/decoders/DecoderEngine';
+import type { DecoderPreset } from '@/decoders/types';
 import { ANTENNA_CATALOG } from '@/rf/antennaPhysics';
 import type { AntennaDef, ResolvedBand } from '@/rf/types';
 import type { WorkspaceTab } from '@/engine/types';
@@ -9,6 +11,7 @@ interface CommandPaletteProps {
   bands: ResolvedBand[];
   onClose: () => void;
   onSelectBand: (band: ResolvedBand) => void;
+  onSelectDecoder?: (preset: DecoderPreset) => void;
   onSelectAntenna: (ant: AntennaDef) => void;
   onChangeTab: (tab: WorkspaceTab) => void;
 }
@@ -26,6 +29,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   bands,
   onClose,
   onSelectBand,
+  onSelectDecoder,
   onSelectAntenna,
   onChangeTab,
 }) => {
@@ -50,6 +54,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onRun: () => onChangeTab('explorer'),
       },
       {
+        id: 'ws-decoders',
+        group: 'Espacio de trabajo',
+        title: 'Decodificadores Todo-en-Uno (ADS-B, ACARS, VOR, DMR, FT8, AIS, Meteor)',
+        subtitle: 'Radar aéreo 1090 MHz, constelación QPSK, pagers y radioafición digital',
+        onRun: () => onChangeTab('decoders'),
+      },
+      {
         id: 'ws-pro',
         group: 'Espacio de trabajo',
         title: 'Modo Pro Lab (Avanzado Multi-VFO)',
@@ -63,6 +74,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         subtitle: 'Antenas, polarización, tamaño λ, ubicación y misiones prácticas',
         onRun: () => onChangeTab('academy'),
       },
+      ...DECODER_CATALOG.map((dec) => ({
+        id: `dec-${dec.id}`,
+        group: `Decodificador · ${dec.categoryLabel}`,
+        title: dec.name,
+        subtitle: `${(dec.freqHz / 1e6).toFixed(3)} MHz · ${dec.mode} · ${dec.summary}`,
+        onRun: () => {
+          if (onSelectDecoder) onSelectDecoder(dec);
+          onChangeTab('decoders');
+        },
+      })),
       ...bands.map((b) => ({
         id: `band-${b.packId}-${b.id}`,
         group: `Frecuencia · ${b.packCode}`,

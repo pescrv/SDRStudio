@@ -1,500 +1,135 @@
-# SDR++, The bloat-free SDR software<br>
+# SDRStudio
 
-![Screenshot](https://i.imgur.com/Ter2MQJ.png)
-SDR++ is a cross-platform and open source SDR software with the aim of being bloat free and simple to use.
+**The 2026 All-in-One Cross-Platform SDR Workstation, Digital Decoder Suite & RF Learning Lab — powered by `SDR++ Core`.**
 
-![Build](https://github.com/AlexandreRouma/SDRPlusPlus/workflows/Build%20Binaries/badge.svg)
+SDRStudio is an active fork of [AlexandreRouma/SDRPlusPlus](https://github.com/AlexandreRouma/SDRPlusPlus) (`GPL-3.0`) that pairs SDR++'s high-performance C++ SIMD DSP engine and hardware ecosystem with a decoupled modern 2026 interface, GPU-accelerated WebGL2 spectrum/waterfall visualization, an integrated digital/aviation decoder suite, composable region & theme frequency maps, and a hands-on RF/Antenna academy.
 
-* [Patreon](https://patreon.com/ryzerth)
-* [Discord Server](https://discord.gg/aFgWjyD)
-* [Reddit](https://www.reddit.com/r/sdrpp/)
-* IRC: `#sdrpp` ([libera.chat](https://libera.chat)) __**NO LONGER ACTIVE, JOIN DISCORD INSTEAD**__
+> Upstream SDR++ lineage, original documentation, and credits are preserved in [`UPSTREAM_SDRPP_README.md`](./UPSTREAM_SDRPP_README.md) and [`license`](./license).
 
-## Features
+---
 
-* Multi VFO
-* Wide hardware support (both through SoapySDR and dedicated modules)
-* SIMD accelerated DSP
-* Cross-platform (Windows, Linux, MacOS and BSD)
-* Full waterfall update when possible. Makes browsing signals easier and more pleasant
-* Modular design (easily write your own plugins)
+## Live Screenshots
 
-# Installing
+### Explorer Workspace (WebGL2 GPU Waterfall, Composable Bandplan Ribbon & RF Coach)
+![SDRStudio Explorer Workspace](docs/screenshots/explorer.png)
 
-## Nightly Builds
+### All-in-One Digital & Aviation Decoders (ADS-B 1090 MHz Radar, ACARS, VOR, DMR, FT8, AIS, Meteor)
+![SDRStudio All-in-One Decoders](docs/screenshots/decoders-adsb.png)
 
-Nightly builds contain the very latest features and bugfixes. They are usually just stable as [normal releases](https://github.com/AlexandreRouma/SDRPlusPlus/releases) but are available basically minutes to hours after a change has been pushed to the code.
+### Academia RF & Antenas (Wavelength λ, Polarization Loss, Location/Horizon & Coax Simulator)
+![SDRStudio RF & Antenna Lab](docs/screenshots/academy-antennas.png)
 
-You can download them [here](https://www.sdrpp.org/nightly). It'll redirect you to the latest nightly on GitHub, scroll down to "Artifacts" and click on the version for your OS.
+### Pro Lab (Multi-VFO, Live DSP Pipeline X-Ray, IQ Recorder & SDR++ Bridge)
+![SDRStudio Pro Lab](docs/screenshots/pro-lab.png)
 
-GitHub currently requires an account for the files to be downloadable so make sure you are logged in.
+---
 
-## Windows
+## Key Capabilities
 
-Download the latest release from [the Releases page](https://github.com/AlexandreRouma/SDRPlusPlus/releases) and extract to the directory of your choice.
+### 1. 2026 GPU UI & Full SDR++ Power
+- **WebGL2 GPU Waterfall + Phosphor Persistence + Peak Hold**: Smooth 60 fps scrolling spectrogram with `Inferno Studio`, `Phosphor Cyan`, `Viridis Pro`, and `SDR++ Classic` colormaps (plus automatic Canvas2D fallback).
+- **Instant Replay (Time-Scrubbing)**: Ring buffer of recent FFT frames lets you pause and rewind transient signals (ACARS, APRS, LoRa, ADS-B) without missing transmissions.
+- **Interactive Multi-VFO & Per-Digit Tuning**: Drag or resize multiple VFO passbands directly on the spectrum, click/scroll individual frequency digits, or jump anywhere instantly with the **`Ctrl/Cmd + K`** Command Palette.
+- **Cross-Platform Desktop/Mobile Ready**: Built with React 19, TypeScript, Tailwind CSS v4, and a Tauri v2 native shell (`studio-app/src-tauri/`) targeting Linux, macOS, and Windows, plus browser remote access.
 
-To create a desktop shortcut, rightclick the exe and select `Send to -> Desktop (create shortcut)`, then, rename the shortcut on the desktop to whatever you want.
+### 2. All-in-One Digital & Aviation Decoders Suite (`Decodificadores`)
+Includes a unified hub covering 9 protocols across 4 categories — coupled both to the live RF/antenna model in `Sandbox RF` mode and to SDR++'s native `.so` modules over `studio_bridge`:
 
-## Linux
+| Category | Protocol / Decoder | Frequency | C++ Module / Mode | Highlights |
+| :--- | :--- | :--- | :--- | :--- |
+| **Aviación** | **ADS-B / Modo-S** | `1090.000 MHz` | `RAW` (2.0 MHz) | Interactive 300 km SVG Radar Scope, aircraft table, dynamic range coupled to antenna/location/coax |
+| **Aviación** | **ACARS / VDL2** | `131.725 MHz` | `AM` | Live aviation datalink log (registrations, flight IDs, METAR/position messages) |
+| **Aviación** | **VOR / ILS** | `113.700 MHz` | `vor_receiver.so` / `AM` | SVG HSI/CDI compass radial indicator, Morse station ID, horizontal polarization lock |
+| **Voz & Pagers** | **DMR / M17 / D-STAR** | `438.600 MHz` | `RAW` / `NFM` | Talkgroup monitor, TS1/TS2, Color Code, live BER % meter |
+| **Voz & Pagers** | **POCSAG / FLEX** | `148.625 MHz` | `pager_decoder.so` / `NFM` | Numeric & alphanumeric CAPCODE decoder feed |
+| **Radioafición Digital** | **FT8 / FT4** | `14.074 MHz` | `USB` | 15s UTC slot bar, weak-signal SNR (`-20 dB`), Maidenhead grids |
+| **Radioafición Digital** | **APRS AX.25 / ISS** | `144.800 MHz` | `NFM` | Digipeater path, iGate/weather/mobile packets |
+| **Marítimo & Satélites** | **AIS Marítimo** | `162.000 MHz` | `NFM` (25 kHz) | Dual-channel A/B vessel tracking (MMSI, SOG, COG, distance) |
+| **Marítimo & Satélites** | **Meteor-M2 LRPT** | `137.900 MHz` | `meteor_demodulator.so` / `RAW` | Live OQPSK constellation diagram, Doppler tracking & progressive Earth scanline view |
 
-### Debian-based (Ubuntu, Mint, etc)
+*(Compiled upstream C++ modules verified in this branch: `radio.so`, `vor_receiver.so`, `pager_decoder.so`, `meteor_demodulator.so`, `atv_decoder.so`, `studio_bridge.so`, `rtl_sdr_source.so`, `file_source.so`.)*
 
-**Warning: DO NOT** use the `sdrpp` package from the package manager. The package is incompete and incompatible with all official and out-of-tree modules.
+### 3. RF, Antenna & Learning Lab (`Academia RF`)
+Designed so beginners learn real RF physics hands-on while advanced users have precision tools:
+- **Live RF Coach**: Real-time diagnostics flagging modulation mistakes (e.g. `NFM` instead of `AM` on airband, `USB` vs `LSB` on 40m), ADC LNA clipping/FM overload, cross-polarization loss, and indoor QRM with 1-click fixes.
+- **Wavelength & Antenna Size Calculator ($\lambda = c/f$)**: Real-time dimensions for $\lambda/4$ monopoles, $\lambda/2$ dipoles, and Yagi reflectors/directors with human-scale comparisons.
+- **Polarization Visualizer**: Interactive SVG wave vs receiving antenna plane calculating exact dB mismatch loss (`0 dB`, `-3 dB`, `-20 dB`) across Vertical, Horizontal, RHCP, and LHCP.
+- **9 Real Antenna Profiles**: Radiation-pattern SVGs and frequency efficiency curves (`Monopolo λ/4`, `Dipolo λ/2`, `V-Dipolo 120°`, `QFH RHCP`, `Discono`, `Yagi`, `Loop Magnético`, `Hilo Largo HF`, `Colineal 1090`).
+- **Location, Height, Radio Horizon & Coax Simulator**: Compares `Escritorio interior`, `Ventana`, `Balcón`, and `Tejado` with radio horizon ($d = 4.12\sqrt{h}$ km), wall attenuation, urban QRM, and cable loss (`RG-58`, `RG-213`, `LMR-400`) — visibly affecting live SNR and radar range.
+- **DSP Pipeline X-Ray & Live Quests**: Interactive `sdrpp_core` signal chain inspector and 6 self-verifying field missions.
 
-Download the latest release from [the Releases page](https://github.com/AlexandreRouma/SDRPlusPlus/releases) and extract to the directory of your choice.
+### 4. Composable Frequency Maps (`studio_config/bandplans/`)
+Frequency maps are schema-validated JSON files split into **Regions** (`regions/*.json`) and **Themes** (`themes/*.json`). Enable multiple layers simultaneously or drop/import your own `.json` pack without touching code:
+- **Built-in Regions**: `global.json` (ITU baseline), `eu-es.json` (**España CNAF / HAREC**: 160m–70cm, FM 50 µs, DAB+, TDT, ENAIRE, PMR446, EU868 LoRa), `us-fcc.json` (FCC ITU-2).
+- **Built-in Themes**: `aviation.json`, `satellites.json`, `amateur-harec.json`, `maritime.json`, `pmr-ism-iot.json`, `broadcast.json`.
+- See [`studio_config/bandplans/README.md`](./studio_config/bandplans/README.md) and [`bandplan.schema.json`](./studio_config/bandplans/bandplan.schema.json).
 
-Then, use apt to install it:
+---
 
-```sh
-sudo apt install path/to/the/sdrpp_debian_amd64.deb
-```
-
-**IMPORTANT: You must install the drivers for your SDR. Follow instructions from your manufacturer as to how to do this on your particular distro.**
-
-### Arch-based
-
-Install from source following the instructions below.
-
-**WARNING: The sdrpp-git AUR package is no longer official, it is not recommended to use it.**
-
-### Other
-
-There are currently no existing packages for other distributions, for these systems you'll have to [build from source](https://github.com/AlexandreRouma/SDRPlusPlus#building-on-linux--bsd).
-
-## MacOS
-
-Download the app bundle from the latest [nightly build](https://www.sdrpp.org/nightly)
-
-## BSD
-
-There are currently no BSD packages, refer to [Building on Linux / BSD](https://github.com/AlexandreRouma/SDRPlusPlus#building-on-linux--bsd) for instructions on building from source.
-
-# Building on Windows
-
-The preferred IDE is [VS Code](https://code.visualstudio.com/) in order to have similar development experience across platforms and to build with CMake using the command line.
-
-## Install dependencies
-
-* [cmake](https://cmake.org)
-* [vcpkg](https://vcpkg.io)
-* [PothosSDR](https://github.com/pothosware/PothosSDR) (This will install libraries for most SDRs. You have to install it in `C:/Program Files/PothosSDR`)
-* [RtAudio](https://www.music.mcgill.ca/~gary/rtaudio/) (You have to build and install it in `C:/Program Files (x86)/RtAudio/`)
-
-After this, install the following dependencies using vcpkg:
-
-* fftw3
-* glfw3
-* zstd
-
-You are probably going to build in 64 bit so make sure vcpkg installs the correct versions using `.\vcpkg.exe install <package>:x64-windows`
-
-## Building using the command line
-
-**IMPORTANT:** Replace `<vcpkg install directory>` with vcpkg's install directory.
+## Architecture
 
 ```
-mkdir build
-cd build
-cmake .. "-DCMAKE_TOOLCHAIN_FILE=<vcpkg install directory>/scripts/buildsystems/vcpkg.cmake" -G "Visual Studio 16 2019"
-cmake --build . --config Release
+┌────────────────────────────────────────────────────────────────────┐
+│  studio-app/ (React 19 + TypeScript + WebGL2 + Tauri v2 Shell)     │
+│  • Explorer / Decodificadores / Pro Lab / Academia RF              │
+│  • Built-in Sandbox RF Engine (no hardware needed) + Bridge Client │
+└───────────────────────────────▲────────────────────────────────────┘
+                                │ WebSocket (Binary SFFT + JSON-RPC)
+                                │ ws://127.0.0.1:5259
+┌───────────────────────────────▼────────────────────────────────────┐
+│  misc_modules/studio_bridge/ (C++17 SDR++ Module)                  │
+│  • Streams real-time FFT frames from gui::waterfall                │
+│  • JSON-RPC control for tuning, sources, VFOs, radio & decoders    │
+└───────────────────────────────▲────────────────────────────────────┘
+                                │
+┌───────────────────────────────▼────────────────────────────────────┐
+│  core/ + *_modules/ (Upstream SDR++ C++ SIMD DSP Engine)           │
+│  • Multi-VFO, RTL-SDR, SoapySDR, File, Radio, VOR, Pager, Meteor   │
+└────────────────────────────────────────────────────────────────────┘
 ```
 
-## Running for development
+---
 
-### Create a new configuration root directory
+## Build, Test & Run
 
-```bat
-./create_root.bat
+### 1. Build the C++ SDR++ Engine & `studio_bridge` (Ubuntu / Linux)
+```bash
+sudo apt-get update
+sudo apt-get install -y cmake ninja-build pkg-config libgl-dev libfftw3-dev libvolk-dev libglfw3-dev libzstd-dev librtlsdr-dev
+
+cmake -B build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DOPT_BUILD_STUDIO_BRIDGE=ON \
+  -DOPT_BUILD_VOR_RECEIVER=ON \
+  -DOPT_BUILD_AIRSPY_SOURCE=OFF \
+  -DOPT_BUILD_AIRSPYHF_SOURCE=OFF \
+  -DOPT_BUILD_HACKRF_SOURCE=OFF \
+  -DOPT_BUILD_PLUTOSDR_SOURCE=OFF \
+  -DOPT_BUILD_AUDIO_SOURCE=OFF \
+  -DOPT_BUILD_AUDIO_SINK=OFF \
+  -DOPT_BUILD_DISCORD_PRESENCE=OFF
+ninja -C build
 ```
 
-This will create the `root_dev` directory that will be used to save the configs of sdrpp and the modules.
-
-You will next need to edit the `root_dev/config.json` file to point to the modules that were built. If the file is missing in your folder run the application once and it will create one with default value -- see later on how to run the application.
-
-### Run SDR++ from the command line
-
-From the top directory, you can simply run:
-
-```bat
-./build/Release/sdrpp.exe -r root_dev -c
+### 2. Run the SDRStudio UI (with Sandbox RF or Bridge mode)
+```bash
+cd studio-app
+npm install
+npm run dev
 ```
 
-Or, if you wish to run from the build directory e.g. `build/Release` and adapt the relative path to the `root_dev` folder:
-
-```bat
-./sdrpp.exe -r ../../root_dev -c
+### 3. Run Typecheck, Tests & Production Build
+```bash
+cd studio-app
+npm run typecheck
+npm test
+npm run build
 ```
 
-The optional `-c` argument is for keeping the console active in order to see the error messages.
-
-Because all the paths are relative, for the rest of the command line instructions we are going to assume you are running from the top directory using the former command.
-As mentioned previously you need to edit `root_dev/config.json` to add the modules that were built. From the default configuration file you need to add the paths in the `modules` section. Add to this list all the modules you wish to use.
-
-```json
-...
-"modules": [
-    "./build/radio/Release/radio.dll",
-    "./build/recorder/Release/recorder.dll",
-    "./build/rtl_tcp_source/Release/rtl_tcp_source.dll",
-    "./build/audio_sink/Release/audio_sink.dll"
-]
-...
-```
-
-You also need to change the location of the resource and module directories, for development, I recommend:
-
-```json
-...
-"modulesDirectory": "root_dev/modules",
-...
-"resourcesDirectory": "root_dev/res",
-...
-```
-
-Remember that these paths will be relative to the run directory.
-
-## Installing SDR++
-
-If you choose to run SDR++ for development, you do not need this step.
-First, copy over the exe and DLLs from `build/Release/` to `root_dev`.
-
-Next you need to copy over all the modules that were compiled. To do so, copy the DLL file of the module (located in its build folder given below) to the `root_dev/modules` directory and other DLLs (that do not have the exact name of the module) to the `root_dev` directory.
-
-The modules built will be some of the following (Repeat the instructions above for all you wish to use):
-
-* `build/radio/Release/`
-* `build/recorder/Release/`
-* `build/rtl_tcp_source/Release/`
-* `build/spyserver_source/Release/`
-* `build/airspyhf_source/Release/`
-* `build/plutosdr_source/Release/`
-* `build/audio_sink/Release/`
-
-# Building on Linux / BSD
-
-## Select which modules you wish to build
-
-Depending on which module you want to build, you will need to install some additional dependencies.
-Please refer to the module list table further down in this readme for the names, dependencies and build options of each module.
-
-The build options are then passed to the cmake command as such `cmake .. -DOPTION_NAME_HERE=ON -DANOTHER_OPTION_HERE=OFF` etc...
-
-## Install dependencies
-
-* cmake
-* fftw3
-* glfw
-* libvolk
-* zstd
-
-Next install dependencies based on the modules you wish to build (See previous step)
-
-Note: make sure you're using GCC 8 or later as older versions do not have `std::filesystem` built-in.
-
-## Building
-
-replace `<N>` with the number of threads you wish to use to build
-
-```sh
-mkdir build
-cd build
-cmake ..
-make -j<N>
-```
-
-## Create a new root directory
-
-```sh
-sh ./create_root.sh
-```
-
-## Running for development
-
-If you wish to install SDR++, skip to the next step
-
-First run SDR++ from the build directory to generate a default config file
-
-```
-./sdrpp -r ../root_dev/
-```
-
-Then, you will need to edit the `root_dev/config.json` file to point to the modules that were built. Here is an example of what it should look like:
-
-```json
-...
-"modules": [
-    "./build/radio/radio.so",
-    "./build/recorder/recorder.so",
-    "./build/rtl_tcp_source/rtl_tcp_source.so",
-    "./build/audio_sink/audio_sink.so"
-]
-...
-```
-
-Note: You can generate this list automatically by running `find . | grep '\.so' | sed 's/^/"/' | sed 's/$/",/' | sed '/sdrpp_core.so/d'` in the build directory.
-
-You also need to change the location of the resource and module directories, for development, I recommend:
-
-```json
-...
-"modulesDirectory": "./root_dev/modules",
-...
-"resourcesDirectory": "./root_dev/res",
-...
-```
-
-Remember that these paths will be relative to the run directory.
-
-Of course, remember to add entries for all modules that were built and that you wish to use.
-
-Next, from the top directory, you can simply run:
-
-```
-./build/sdrpp -r root_dev
-```
-
-Or, if you wish to run from the build directory, you will need to correct the directories in the config.json file, and then run:
-
-```
-./sdrpp -r ../root_dev
-```
-
-## Installing SDR++
-
-To install SDR++, run the following command in your ``build`` folder:
-
-```sh
-sudo make install
-```
-
-# Building on MacOS
-
-Warning: This is not for the faint of heart and the instructions are mostly untested. It is recommended to use the [nightly builds](https://www.sdrpp.org/nightly) instead.
-
-## Install dependencies
-
-The dependencies are exactly the same as for linux, see that section for the core dependencies as well as the module list for the per-module dependencies.
-You will need to install the dependencies using Homebrew.
-
-Make sure to install portaudio as it'll be needed later.
-
-An example install command would be:
-
-```sh
-brew install libusb fftw glfw airspy airspyhf portaudio hackrf rtl-sdr libbladerf codec2 zstd volk
-pip3 install mako
-```
-
-## Build
-
-You will need a few special cmake argument on top of the linux ones. You will need to enable the portaudio sink modules `-DOPT_BUILD_PORTAUDIO_SINK=ON -DOPT_BUILD_NEW_PORTAUDIO_SINK=ON` and disable the usual rtaudio sink `-DOPT_BUILD_AUDIO_SINK=OFF` as well as the option to tell SDR++ that it will run as a MacOS bundle `-DUSE_BUNDLE_DEFAULTS=ON`. On MacOS versions older than Catalina (10.15), you will also need to use the internal std::filesystem as the OS can't provide it `-DOPT_OVERRIDE_STD_FILESYSTEM=ON`.
-
-Here is an example of build commands that will build almost all modules at the time of writing. You can always check the CI scripts for the latest arguments just in case but this should work. From the top of the SDRPlusPlus directory:
-
-```sh
-mkdir build
-cd build
-cmake .. -DOPT_BUILD_SOAPY_SOURCE=OFF -DOPT_BUILD_BLADERF_SOURCE=ON -DOPT_BUILD_AUDIO_SOURCE=OFF -DOPT_BUILD_AUDIO_SINK=OFF -DOPT_BUILD_PORTAUDIO_SINK=ON -DOPT_BUILD_NEW_PORTAUDIO_SINK=ON -DOPT_BUILD_M17_DECODER=ON -DUSE_BUNDLE_DEFAULTS=ON -DCMAKE_BUILD_TYPE=Release
-make -j<N>
-```
-
-## Create bundle and install
-
-From the top of the SDRPlusPlus directory:
-
-```sh
-sh make_macos_bundle.sh ./build ./SDR++.app
-```
-
-This will create a `SDR++.app` bundle that you can instal like any other MacOS app by dragging it into Applications.
-
-# Module List
-
-Not all modules are built by default. I decided to disable the build of those with large libraries, libraries that can't be installed through the package manager (or pothos) and those that are still in beta.
-Modules in beta are still included in releases for the most part but not enabled in SDR++ (need to be instantiated).
-
-## Sources
-
-| Name                 | Stage      | Dependencies      | Option                         | Built by default| Built in Release        | Enabled in SDR++ by default |
-|----------------------|------------|-------------------|--------------------------------|:---------------:|:-----------------------:|:---------------------------:|
-| airspy_source        | Working    | libairspy         | OPT_BUILD_AIRSPY_SOURCE        | ✅              | ✅                     | ✅                         |
-| airspyhf_source      | Working    | libairspyhf       | OPT_BUILD_AIRSPYHF_SOURCE      | ✅              | ✅                     | ✅                         |
-| audio_source         | Working    | rtaudio           | OPT_BUILD_AUDIO_SOURCE         | ✅              | ✅                     | ✅                         |
-| bladerf_source       | Working    | libbladeRF        | OPT_BUILD_BLADERF_SOURCE       | ⛔              | ✅ (not Debian Buster) | ✅                         |
-| file_source          | Working    | -                 | OPT_BUILD_FILE_SOURCE          | ✅              | ✅                     | ✅                         |
-| fobossdr_source      | Working    | libfobos          | OPT_BUILD_FOBOSSDR_SOURCE      | ✅              | ✅                     | ✅                         |
-| hackrf_source        | Working    | libhackrf         | OPT_BUILD_HACKRF_SOURCE        | ✅              | ✅                     | ✅                         |
-| harogic_source       | Beta       | htra_api          | OPT_BUILD_HAROGIC_SOURCE       | ⛔              | ⛔                     | ✅                         |
-| hermes_source        | Beta       | -                 | OPT_BUILD_HERMES_SOURCE        | ✅              | ✅                     | ✅                         |
-| kcsdr_source         | Unfinished | libkcsdr          | OPT_BUILD_KCSDR_SOURCE         | ⛔              | ⛔                     | ⛔                         |
-| limesdr_source       | Working    | liblimesuite      | OPT_BUILD_LIMESDR_SOURCE       | ⛔              | ✅                     | ✅                         |
-| network_source       | Beta       | -                 | OPT_BUILD_NETWORK_SOURCE       | ✅              | ✅                     | ✅                         |
-| perseus_source       | Beta       | libperseus-sdr    | OPT_BUILD_PERSEUS_SOURCE       | ⛔              | ✅                     | ✅                         |
-| plutosdr_source      | Working    | libiio, libad9361 | OPT_BUILD_PLUTOSDR_SOURCE      | ✅              | ✅                     | ✅                         |
-| rfnm_source          | Beta       | librfnm           | OPT_BUILD_RFNM_SOURCE          | ⛔              | ✅                     | ✅                         |
-| rfspace_source       | Working    | -                 | OPT_BUILD_RFSPACE_SOURCE       | ✅              | ✅                     | ✅                         |
-| rtl_sdr_source       | Working    | librtlsdr         | OPT_BUILD_RTL_SDR_SOURCE       | ✅              | ✅                     | ✅                         |
-| rtl_tcp_source       | Working    | -                 | OPT_BUILD_RTL_TCP_SOURCE       | ✅              | ✅                     | ✅                         |
-| sdrplay_source       | Working    | SDRplay API       | OPT_BUILD_SDRPLAY_SOURCE       | ⛔              | ✅                     | ✅                         |
-| sdrpp_server_source  | Working    | -                 | OPT_BUILD_SDRPP_SERVER_SOURCE  | ✅              | ✅                     | ✅                         |
-| soapy_source         | Deprecated | soapysdr          | OPT_BUILD_SOAPY_SOURCE         | ⛔              | ⛔                     | ⛔                         |
-| spectran_source      | Unfinished | RTSA Suite        | OPT_BUILD_SPECTRAN_SOURCE      | ⛔              | ⛔                     | ⛔                         |
-| spectran_http_source | Beta       | -                 | OPT_BUILD_SPECTRAN_HTTP_SOURCE | ✅              | ✅                     | ✅                         |
-| spyserver_source     | Working    | -                 | OPT_BUILD_SPYSERVER_SOURCE     | ✅              | ✅                     | ✅                         |
-| usrp_source          | Beta       | libuhd            | OPT_BUILD_USRP_SOURCE          | ⛔              | ⛔                     | ✅                         |
-
-## Sinks
-
-| Name               | Stage      | Dependencies | Option                       | Built by default| Built in Release | Enabled in SDR++ by default |
-|--------------------|------------|--------------|------------------------------|:---------------:|:----------------:|:---------------------------:|
-| android_audio_sink | Working    | -            | OPT_BUILD_ANDROID_AUDIO_SINK | ⛔              | ✅              | ✅ (Android only)          |
-| audio_sink         | Working    | rtaudio      | OPT_BUILD_AUDIO_SINK         | ✅              | ✅              | ✅                         |
-| network_sink       | Working    | -            | OPT_BUILD_NETWORK_SINK       | ✅              | ✅              | ✅                         |
-| new_portaudio_sink | Working    | portaudio    | OPT_BUILD_NEW_PORTAUDIO_SINK | ⛔              | ✅              | ⛔                         |
-| portaudio_sink     | Working    | portaudio    | OPT_BUILD_PORTAUDIO_SINK     | ⛔              | ✅              | ⛔                         |
-
-## Decoders
-
-| Name                | Stage      | Dependencies | Option                        | Built by default| Built in Release | Enabled in SDR++ by default |
-|---------------------|------------|--------------|-------------------------------|:---------------:|:----------------:|:---------------------------:|
-| atv_decoder         | Unfinished | -            | OPT_BUILD_ATV_DECODER         | ⛔              | ⛔              | ⛔                         |
-| dab_decoder         | Unfinished | -            | OPT_BUILD_DAB_DECODER         | ⛔              | ⛔              | ⛔                         |
-| falcon9_decoder     | Unfinished | ffplay       | OPT_BUILD_FALCON9_DECODER     | ⛔              | ⛔              | ⛔                         |
-| kgsstv_decoder      | Unfinished | -            | OPT_BUILD_KGSSTV_DECODER      | ⛔              | ⛔              | ⛔                         |
-| m17_decoder         | Working    | -            | OPT_BUILD_M17_DECODER         | ⛔              | ✅              | ⛔                         |
-| meteor_demodulator  | Working    | -            | OPT_BUILD_METEOR_DEMODULATOR  | ✅              | ✅              | ⛔                         |
-| pager_decoder       | Unfinished | -            | OPT_BUILD_PAGER_DECODER       | ⛔              | ⛔              | ⛔                         |
-| radio               | Working    | -            | OPT_BUILD_RADIO               | ✅              | ✅              | ✅                         |
-| radio               | Unfinished | -            | OPT_BUILD_VOR_RECEIVER        | ⛔              | ⛔              | ⛔                         |
-| weather_sat_decoder | Unfinished | -            | OPT_BUILD_WEATHER_SAT_DECODER | ⛔              | ⛔              | ⛔                         |
-
-## Misc
-
-| Name                | Stage      | Dependencies | Option                      | Built by default | Built in Release | Enabled in SDR++ by default |
-|---------------------|------------|--------------|-----------------------------|:----------------:|:----------------:|:---------------------------:|
-| discord_integration | Working    | -            | OPT_BUILD_DISCORD_PRESENCE  | ✅              | ✅               | ⛔                         |
-| frequency_manager   | Working    | -            | OPT_BUILD_FREQUENCY_MANAGER | ✅              | ✅               | ✅                         |
-| iq_exporter         | Working    | -            | OPT_BUILD_IQ_EXPORTER       | ✅              | ✅               | ⛔                         |
-| recorder            | Working    | -            | OPT_BUILD_RECORDER          | ✅              | ✅               | ✅                         |
-| rigctl_client       | Unfinished | -            | OPT_BUILD_RIGCTL_CLIENT     | ✅              | ✅               | ⛔                         |
-| rigctl_server       | Working    | -            | OPT_BUILD_RIGCTL_SERVER     | ✅              | ✅               | ✅                         |
-| scanner             | Beta       | -            | OPT_BUILD_SCANNER           | ✅              | ✅               | ⛔                         |
-| scheduler           | Unfinished | -            | OPT_BUILD_SCHEDULER         | ⛔              | ⛔               | ⛔                         |
-
-# Troubleshooting
-
-First, please make sure you're running the latest automated build. If your issue is linked to a bug it is likely that is has already been fixed in later releases
-
-## SDR++ crashes then it won't start again no matter what
-
-This is a bug in 1.0.0 that was fixed in 1.0.1
-
-In some cases, if a crash happened while the config was being saved, the config file would be corrupted and SDR++ would refuse to start because of it.
-
-This has now been fixed. If a config file is corrupted it'll just reset it to its default state.
-
-## "hash collision" error when starting
-
-You likely installed the `soapysdr-module-all` package on Ubuntu/Debian. If not it's still a SoapySDR bug caused by multiple soapy modules coming in conflict. Uninstall anything related to SoapySDR then install soapysdr itself and only the soapy modules you actually need.
-
-## "I don't see -insert module name here-, what's going on?"
-
-If the module was included in a later update, it's not enabled in the config. The easiest way to fix this is just to delete the `config.json` file and let SDR++ recreate it (you will lose your setting relating to the main UI like VFO colors, zoom level and theme).
-The best option however is to edit the config file to add an instance of the module you wish to have enabled (see the Module List).
-
-## SDR++ crashes when stopping a RTL-SDR
-
-This is a bug recently introduced by libusb1.4
-To solve, this, simply downgrade to libusb1.3
-
-## SDR++ crashes when starting a HackRF
-
-If you also have the SoapySDR module enabled, this is a bug in libhackrf. It's caused by libhackrf not checking if it's already initialized.
-The solution until a fixed libhackrf version is released is to disable the soapy_source module from SDR++. For this, go into the "Module Manager" menu and click the `-` button next to the row with "soapy_source". After that, restart SDR++.
-
-## Issue not listed here?
-
-If you still have an issue, please open an issue about it or ask on the discord. I'll try to respond as quickly as I can. Please avoid trying to contact me on every platform imaginable thinking I'll respond faster though...
-
-# Contributing
-
-Feel free to submit band plans via the GitHub issue tracker.
-For code changes, please create a feature request instead.
-
-# Credits
-
-## Patrons
-
-* Bob Logan
-* [Christian Häusler](https://github.com/corvus-ch)
-* Croccydile
-* Dale L Puckett (K0HYD)
-* [Daniele D'Agnelli](https://linkedin.com/in/dagnelli)
-* [David Taylor (GM8ARV)](https://twitter.com/gm8arv)
-* D. Jones
-* Dexruus
-* [EB3FRN](https://www.eb3frn.net/)
-* Eric Johnson
-* Ernest Murphy (NH7L)
-* Flinger Films
-* [Frank Werner (HB9FXQ)](https://twitter.com/HB9FXQ)
-* gringogrigio
-* Jandro
-* Jeff Moe
-* Joe Cupano
-* KD1SQ
-* Kezza
-* Krys Kamieniecki
-* Lee Donaghy
-* Lee (KD1SQ)
-* .lozenge. (Hank Hill)
-* Martin Herren (HB9FXX)
-* NeoVilsonWong
-* Nitin (VU2JEK)
-* ON4MU
-* [Passion-Radio.com](https://passion-radio.com/)
-* Paul Maine
-* Peter Betz
-* [Scanner School](https://scannerschool.com/)
-* Scott Palmer
-* [SignalsEverywhere](https://signalseverywhere.com/)
-* Syne Ardwin (WI9SYN)
-* [W4IPA](https://twitter.com/W4IPAstroke5)
-* William Arcand (W1WRA)
-* William Pitchford
-* [Yves Rougy](https://www.twitch.tv/yorzian)
-* [Zipper](https://github.com/reppiZ)
-
-## Contributors
-
-* [Aang23](https://github.com/Aang23)
-* [Alexsey Shestacov](https://github.com/wingrime)
-* [Aosync](https://github.com/aosync)
-* [Benjamin Kyd](https://github.com/benkyd)
-* [Benjamin Vernoux](https://github.com/bvernoux)
-* [Cropinghigh](https://github.com/cropinghigh)
-* [Fred F4EED](http://f4eed.wordpress.com/)
-* [Howard0su](https://github.com/howard0su)
-* John Donkersley
-* [Joshua Kimsey](https://github.com/JoshuaKimsey)
-* [Manawyrm](https://github.com/Manawyrm)
-* [Martin Hauke](https://github.com/mnhauke)
-* [Marvin Sinister](https://github.com/marvin-sinister)
-* [Maxime Biette](https://github.com/mbiette)
-* [Paulo Matias](https://github.com/thotypous)
-* [Raov](https://twitter.com/raov_birbtog)
-* [Cam K.](https://github.com/Starman0620)
-* [Shuyuan Liu](https://github.com/shuyuan-liu)
-* [Syne Ardwin (WI9SYN)](https://esaille.me/)
-* [Szymon Zakrent](https://github.com/zakrent)
-* Youssef Touil
-* [Zimm](https://github.com/invader-zimm)
-
-
-## Libraries used
-
-* [SoapySDR (PothosWare)](https://github.com/pothosware/SoapySDR)
-* [Dear ImGui (ocornut)](https://github.com/ocornut/imgui)
-* [json (nlohmann)](https://github.com/nlohmann/json)
-* [rtaudio](http://www.portaudio.com/)
-* [Portable File Dialogs](https://github.com/samhocevar/portable-file-dialogs)
+---
+
+## License & Git Workflow
+- **License**: **GPL-3.0** (matching upstream `SDRPlusPlus`).
+- **Branches**:
+  - `master` cleanly tracks `upstream/master` (`AlexandreRouma/SDRPlusPlus`).
+  - `studio/main` contains all SDRStudio features, config files, and UI.
