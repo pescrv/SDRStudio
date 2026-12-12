@@ -1,10 +1,30 @@
 # SDRStudio
 
+[![SDRStudio Multi-Platform Builds](https://github.com/pescrv/SDRStudio/actions/workflows/sdrstudio-release.yml/badge.svg?branch=studio%2Fmain)](https://github.com/pescrv/SDRStudio/actions/workflows/sdrstudio-release.yml)
+[![SDRStudio CI](https://github.com/pescrv/SDRStudio/actions/workflows/studio-ci.yml/badge.svg?branch=studio%2Fmain)](https://github.com/pescrv/SDRStudio/actions/workflows/studio-ci.yml)
+[![Build Binaries](https://github.com/pescrv/SDRStudio/actions/workflows/build_all.yml/badge.svg?branch=studio%2Fmain)](https://github.com/pescrv/SDRStudio/actions/workflows/build_all.yml)
+[![Nightly Releases](https://img.shields.io/github/v/release/pescrv/SDRStudio?include_prereleases&label=nightly%20downloads)](https://github.com/pescrv/SDRStudio/releases/tag/nightly)
+
 **Cross-Platform SDR Workstation, Digital Decoder Suite & Practical RF Course — powered by `SDR++ Core`.**
 
-SDRStudio is an active fork of [AlexandreRouma/SDRPlusPlus](https://github.com/AlexandreRouma/SDRPlusPlus) (`GPL-3.0`) combining SDR++'s C++ SIMD DSP engine and hardware ecosystem with a calm Braun-inspired hardware UI (Light & Matte Dark themes), an integrated 6-level hands-on RF course (`Curso → Pro`), bilingual **Spanish / English** controls, GPU WebGL2 spectrum/waterfall visualization, 9 digital/aviation decoders, and composable JSON frequency maps.
+SDRStudio is an active fork of [AlexandreRouma/SDRPlusPlus](https://github.com/AlexandreRouma/SDRPlusPlus) (`GPL-3.0`) combining SDR++'s C++ SIMD DSP engine and hardware ecosystem with a Braun-inspired hardware workstation UI (Studio Light & Matte Dark themes), an integrated 6-level hands-on RF course (`Curso → Pro`), full **Spanish / English** controls, GPU WebGL2 spectrum/waterfall visualization, 9 digital/aviation decoders, and composable JSON frequency maps.
 
 > Upstream SDR++ lineage, original documentation, and credits are preserved in [`UPSTREAM_SDRPP_README.md`](./UPSTREAM_SDRPP_README.md) and [`license`](./license).
+
+---
+
+## Download Compiled Builds (`nightly`)
+
+Pre-built desktop applications and bundles are compiled automatically across GitHub Actions runners on every push to `studio/main` and published under [**GitHub Releases (`nightly`)**](https://github.com/pescrv/SDRStudio/releases/tag/nightly):
+
+| Platform | Architecture | Packages / Installers |
+| :--- | :--- | :--- |
+| **Windows** | `x86_64` | [`SDRStudio-windows-x64-setup.exe`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-windows-x64-setup.exe) · [`SDRStudio-windows-x64.msi`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-windows-x64.msi) |
+| **macOS** | Apple Silicon (`arm64`) | [`SDRStudio-macos-arm64.dmg`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-macos-arm64.dmg) |
+| **macOS** | Intel (`x86_64`) | [`SDRStudio-macos-x64.dmg`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-macos-x64.dmg) |
+| **Linux** | `x86_64` | [`SDRStudio-linux-x64.AppImage`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-linux-x64.AppImage) · [`SDRStudio-linux-x64.deb`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-linux-x64.deb) |
+| **Web / Browser** | Cross-platform | [`SDRStudio-web.zip`](https://github.com/pescrv/SDRStudio/releases/download/nightly/SDRStudio-web.zip) |
+| **C++ Engine & Android** | Win / macOS / Deb / Ubuntu / APK | [`All Nightly Assets`](https://github.com/pescrv/SDRStudio/releases/tag/nightly) |
 
 ---
 
@@ -27,18 +47,20 @@ SDRStudio is an active fork of [AlexandreRouma/SDRPlusPlus](https://github.com/A
 ## Key Capabilities
 
 ### 1. Integrated Practical RF Course (`Curso 1/6 → Pro`)
-Instead of burying beginners under 40 sliders or splitting learning into an isolated page, SDRStudio embeds a **6-level hands-on curriculum** (`CourseRail`) directly into the live instrument:
-- **Level 1 — Primer Contacto / First Contact**: Quick-start stations, live spectrum/waterfall reading, and audio monitor. Unlocks Demodulators & Squelch.
-- **Level 2 — Modulación y Filtro / Modulation & Filter**: Hands-on `NFM` + Squelch (`PMR446`) and why VHF Airband (`118–137 MHz`) uses `AM` instead of FM. Unlocks LNA Gain, AGC, FM Notch & RF Coach.
-- **Level 3 — Ganancia RF y Banda Lateral / RF Gain & SSB**: Preventing ADC saturation with `FM Notch` and tuning 40m `LSB`. Unlocks the full `Antena / Antenna` Engineering Lab.
-- **Level 4 — Antenas, Polarización y Ubicación / Antennas & Site**: Sizing antennas with $\lambda = c/f$, orbital polarization on `ISS 145.800 MHz`, and upgrading coax/height (`RG213`/`LMR400`). Unlocks the 9-protocol `Decodificadores / Decoders` suite.
-- **Level 5 — Decodificadores Digitales / Digital Decoders**: Optimizing `ADS-B 1090 MHz` range and exploring digital telemetry (`Meteor LRPT`, `VOR`, `DMR`, `FT8`, `AIS`, etc.). Unlocks all Pro tools.
-- **Level 6 — Estación Avanzada / Pro Mastery**: Parallel `Multi-VFO` channels, `DSP X-Ray`, `Instant Replay`, `IQ Recorder`, and `SDR++ C++ Bridge`.
-- **Switch Anytime**: Toggle between **`Curso`** and **`Pro`** in the top bar (or via `Ctrl/Cmd + K`) whenever you want unrestricted access.
+Instead of burying beginners under 40 sliders or isolating learning into static pages, SDRStudio embeds a **6-level hands-on curriculum** (`CourseRail`) directly into the live instrument. Each milestone verifies real receiver adjustments and progressively unlocks advanced tools, with an instant **`Curso | Pro`** switch in the top bar (or `Ctrl/Cmd + K`):
 
-### 2. Clean Hardware Aesthetic & Bilingual UI (`ES | EN`)
-- **Anti-GenAI Hardware Chassis**: Default warm anodized Studio Light theme (inspired by classic test instruments) plus optional Matte Dark mode, crisp `1px` hairline dividers, solid fader sliders, recessed dark scope bezel for the RF waterfall, and zero decorative gradients.
-- **Instant Spanish / English Toggle**: Live language switcher in the top bar covering every control, decoder feed, course mission, antenna profile, and `RF Coach` diagnostic.
+| Level | Module | Hands-On Milestone | Tools Unlocked |
+| :---: | :--- | :--- | :--- |
+| **1** | **Primer Contacto / First Contact** | Tune FM broadcast (`98.0 MHz`), enable monitor audio or sweep to airband (`126.5 MHz`) | Quick-start presets, free VFO tuning & spectrum/waterfall view |
+| **2** | **Modulación y Filtro / Modulation & Filter** | Configure `PMR446` with `NFM` + Squelch and VHF airband (`118–137 MHz`) in `AM` | Demodulator selector (`WFM`..`RAW`), filter width, step & Squelch |
+| **3** | **Ganancia RF y SSB / RF Gain & SSB** | Clean VHF reception with `FM Notch` (no clipping) and 40m `LSB` tuning (`≤3.5 kHz`) | `LNA Gain`, `AGC`, `FM Notch` & live `RF Coach` diagnostics |
+| **4** | **Antenas, Polarización y Altura / Antennas & Site** | Size `λ = c/f`, mount orbital antenna on `ISS 145.800 MHz`, move outdoors + upgrade coax | Full `Antena / Antenna` Engineering Lab (9 profiles, polarization, coax) |
+| **5** | **Decodificadores Digitales / Digital Decoders** | Optimize `ADS-B 1090 MHz` range (`Rooftop` + `LMR400`) & inspect another digital protocol | All-in-One `Decodificadores / Decoders` workspace (9 protocols) |
+| **6** | **Estación Avanzada / Pro Mastery** | Create a parallel 2nd VFO and inspect `DSP Pipeline`, `Instant Replay`, `IQ Recorder`, or `Bridge` | Full `Pro` Suite (`Multi-VFO`, `DSP X-Ray`, `Replay`, `IQ`, `SDR++ Bridge`) |
+
+### 2. Minimal Hardware Aesthetic & Bilingual UI (`ES | EN`)
+- **Hardware Instrument Chassis**: Default anodized **Studio Light** palette (`#F3F2EE` / `#FFFFFF` / Braun signal accent `#D9480F`) plus toggleable **Matte Dark** mode (`#151515`), crisp `1px` hairline dividers, solid fader sliders, dark recessed RF scope bezel, and zero decorative gradients.
+- **Instant Spanish / English Toggle (`ES | EN`)**: Live language switch in the top bar translating all workstation controls, decoder feeds, course milestones, antenna profiles, and `RF Coach` diagnostics.
 
 ### 3. All-in-One Digital & Aviation Decoders Suite (`Decodificadores` / `Decoders`)
 Master-Detail workspace covering 9 protocols across 4 categories — coupled both to the live RF/antenna physics model in `Sandbox` mode and to SDR++'s native C++ `.so`/`.dll` modules over `studio_bridge`:
@@ -60,21 +82,6 @@ Schema-validated JSON files split into **Regions** (`regions/*.json`) and **Them
 - **Built-in Regions**: `global.json` (ITU), `eu-es.json` (España CNAF / HAREC), `us-fcc.json` (US FCC).
 - **Built-in Themes**: `aviation.json`, `satellites.json`, `amateur-harec.json`, `maritime.json`, `pmr-ism-iot.json`, `broadcast.json`.
 - See [`studio_config/bandplans/README.md`](./studio_config/bandplans/README.md) and [`bandplan.schema.json`](./studio_config/bandplans/bandplan.schema.json).
-
----
-
-## Compiled Multi-Platform Releases (GitHub Actions)
-
-Two automated GitHub Actions workflows compile both the C++ `SDR++ Core + studio_bridge` engine and the cross-platform `SDRStudio` Tauri desktop & web applications on every push to `studio/main` (published automatically to the **`nightly`** GitHub Release and workflow artifacts):
-
-- **`.github/workflows/sdrstudio-release.yml` (`SDRStudio Multi-Platform Builds`)**:
-  - **Windows x64**: `SDRStudio-windows-x64.msi` & `SDRStudio-windows-x64-setup.exe`
-  - **macOS Apple Silicon (ARM64)**: `SDRStudio-macos-arm64.dmg`
-  - **macOS Intel (x64)**: `SDRStudio-macos-x64.dmg`
-  - **Linux x64**: `SDRStudio-linux-x64.AppImage` & `SDRStudio-linux-x64.deb`
-  - **Web / Browser Distribution**: `SDRStudio-web.zip`
-- **`.github/workflows/build_all.yml` (`Build Binaries`)**:
-  - Cross-platform C++ SDR++ Engine & `studio_bridge` builds for Windows x64, macOS Intel/ARM, Debian/Ubuntu (`amd64` + `aarch64`), and Android (`.apk`).
 
 ---
 
@@ -145,5 +152,5 @@ npm run build
 ## License & Git Workflow
 - **License**: **GPL-3.0** (matching upstream `SDRPlusPlus`).
 - **Branches**:
-  - `studio/main` is the active default branch containing all SDRStudio features, config files, and multi-platform workflows.
+  - `studio/main` is the default branch containing all SDRStudio features, config files, and multi-platform workflows (`sdrstudio-release.yml`, `studio-ci.yml`, `build_all.yml`).
   - `master` cleanly tracks `upstream/master` (`AlexandreRouma/SDRPlusPlus`).
