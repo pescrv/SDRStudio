@@ -11,7 +11,7 @@ import type { NativeDecoderStatus } from '@/decoders/types';
 export type EngineMode = 'sandbox' | 'bridge';
 export type BridgeStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 export type ColormapId = 'inferno' | 'phosphor' | 'viridis' | 'classic';
-export type WorkspaceTab = 'explorer' | 'decoders' | 'pro' | 'academy';
+export type WorkspaceTab = 'radio' | 'decoders' | 'antenna';
 
 export interface VfoState {
   id: string;

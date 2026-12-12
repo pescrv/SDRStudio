@@ -1,7 +1,7 @@
 [package]
 name = "sdrstudio"
 version = "0.1.0"
-description = "SDRStudio — Cross-platform 2026 UI & RF Learning Workstation for SDR++"
+description = "SDRStudio — Cross-platform SDR Workstation, Decoder Suite & RF Engineering Lab for SDR++"
 authors = ["pescrv"]
 license = "GPL-3.0"
 edition = "2021"

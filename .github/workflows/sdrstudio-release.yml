@@ -1,0 +1,173 @@
+name: SDRStudio Multi-Platform Builds
+
+on:
+  push:
+    branches: ["studio/main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["studio/main"]
+  workflow_dispatch:
+
+concurrency:
+  group: sdrstudio-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-web:
+    name: Web Bundle (All Platforms Browser)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: studio-app/package-lock.json
+      - name: Install, test, and build frontend
+        working-directory: studio-app
+        run: |
+          npm install
+          npm run prebuild:tauri
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Package Web distribution
+        run: |
+          mkdir -p web-bundle
+          cp -r studio-app/dist/* web-bundle/
+          mkdir -p web-bundle/studio_config
+          cp -r studio_config/bandplans web-bundle/studio_config/
+          (cd web-bundle && zip -r ../SDRStudio-web.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SDRStudio-web
+          path: SDRStudio-web.zip
+          if-no-files-found: error
+
+  build-desktop:
+    name: Desktop (${{ matrix.label }})
+    needs: [build-web]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: linux-x64
+            os: ubuntu-22.04
+            bundles: deb,appimage
+            artifact: SDRStudio-linux-x64
+            paths: |
+              studio-app/src-tauri/target/release/bundle/appimage/*.AppImage
+              studio-app/src-tauri/target/release/bundle/deb/*.deb
+          - label: macos-arm64
+            os: macos-latest
+            bundles: dmg
+            artifact: SDRStudio-macos-arm64
+            paths: |
+              studio-app/src-tauri/target/release/bundle/dmg/*.dmg
+          - label: macos-x64
+            os: macos-15-intel
+            bundles: dmg
+            artifact: SDRStudio-macos-x64
+            paths: |
+              studio-app/src-tauri/target/release/bundle/dmg/*.dmg
+          - label: windows-x64
+            os: windows-latest
+            bundles: msi,nsis
+            artifact: SDRStudio-windows-x64
+            paths: |
+              studio-app/src-tauri/target/release/bundle/msi/*.msi
+              studio-app/src-tauri/target/release/bundle/nsis/*.exe
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: studio-app/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: studio-app/src-tauri -> target
+
+      - name: Install Linux webkit & appindicator dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - name: Install frontend dependencies & prepare Tauri resources
+        working-directory: studio-app
+        run: |
+          npm install
+          npm run prebuild:tauri
+
+      - name: Build Tauri desktop bundles (${{ matrix.label }})
+        working-directory: studio-app
+        env:
+          NO_STRIP: "true"
+        run: npx tauri build --bundles ${{ matrix.bundles }}
+
+      - name: Upload ${{ matrix.artifact }} bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.paths }}
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish Multi-Platform Release Assets
+    needs: [build-web, build-desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/studio/main' || startsWith(github.ref, 'refs/tags/v')) }}
+
+    steps:
+      - name: Download all built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Normalize release asset filenames
+        run: |
+          mkdir -p release-assets
+          cp -f artifacts/SDRStudio-web/SDRStudio-web.zip release-assets/SDRStudio-web.zip
+          find artifacts/SDRStudio-linux-x64 -name '*.AppImage' -exec cp -f {} release-assets/SDRStudio-linux-x64.AppImage \;
+          find artifacts/SDRStudio-linux-x64 -name '*.deb' -exec cp -f {} release-assets/SDRStudio-linux-x64.deb \;
+          find artifacts/SDRStudio-macos-arm64 -name '*.dmg' -exec cp -f {} release-assets/SDRStudio-macos-arm64.dmg \;
+          find artifacts/SDRStudio-macos-x64 -name '*.dmg' -exec cp -f {} release-assets/SDRStudio-macos-x64.dmg \;
+          find artifacts/SDRStudio-windows-x64 -name '*.msi' -exec cp -f {} release-assets/SDRStudio-windows-x64.msi \;
+          find artifacts/SDRStudio-windows-x64 -name '*.exe' -exec cp -f {} release-assets/SDRStudio-windows-x64-setup.exe \;
+          ls -lh release-assets/
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+            if ! gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+              gh release create "$TAG" --title "SDRStudio $TAG" --generate-notes -R "${{ github.repository }}"
+            fi
+          else
+            TAG="nightly"
+            if ! gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+              gh release create "$TAG" --prerelease --title "SDRStudio Nightly Multi-Platform Builds" --notes "Automated SDRStudio desktop (Windows, macOS ARM64/x64, Linux AppImage/deb) & Web builds from studio/main." --target "studio/main" -R "${{ github.repository }}"
+            fi
+          fi
+          gh release upload "$TAG" release-assets/* -R "${{ github.repository }}" --clobber

@@ -2,13 +2,55 @@
 
 @layer base {
   :root {
+    color-scheme: light;
+    --bg-chassis: #f3f2ee;
+    --bg-panel: #ffffff;
+    --bg-well: #eae8e1;
+    --bg-hover: #f5f4f0;
+    --border-subtle: #dfddd6;
+    --border-strong: #c9c6bc;
+    --ink-primary: #18181b;
+    --ink-secondary: #52525b;
+    --ink-muted: #71717a;
+    --active-bg: #18181b;
+    --active-ink: #ffffff;
+    --accent: #d9480f;
+    --accent-soft: #fff1eb;
+    --accent-ink: #9a3412;
+    --scope-bg: #111315;
+    --scope-border: #26292e;
+    --success-fg: #15803d;
+    --success-bg: #dcfce7;
+    --warn-fg: #b45309;
+    --warn-bg: #fef3c7;
+    --danger-fg: #b91c1c;
+    --danger-bg: #fee2e2;
+  }
+
+  [data-theme='dark'] {
     color-scheme: dark;
-    --bg-well: #090a0d;
-    --bg-panel: #111216;
-    --bg-elevated: #171920;
-    --bg-hover: #20232c;
-    --border-hairline: #23262f;
-    --accent-primary: #3b9eff;
+    --bg-chassis: #151515;
+    --bg-panel: #1c1c1d;
+    --bg-well: #111112;
+    --bg-hover: #242426;
+    --border-subtle: #2c2c2e;
+    --border-strong: #3d3d40;
+    --ink-primary: #f2f1ec;
+    --ink-secondary: #a1a1aa;
+    --ink-muted: #71717a;
+    --active-bg: #f2f1ec;
+    --active-ink: #151515;
+    --accent: #ea580c;
+    --accent-soft: rgba(234, 88, 12, 0.16);
+    --accent-ink: #fb923c;
+    --scope-bg: #0c0e10;
+    --scope-border: #282a2e;
+    --success-fg: #4ade80;
+    --success-bg: rgba(34, 197, 94, 0.14);
+    --warn-fg: #fbbf24;
+    --warn-bg: rgba(245, 158, 11, 0.14);
+    --danger-fg: #f87171;
+    --danger-bg: rgba(239, 68, 68, 0.14);
   }
 
   html,
@@ -17,22 +59,22 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #090a0d;
-    color: #f1f3f5;
+    background-color: var(--bg-chassis);
+    color: var(--ink-primary);
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
   }
 
   .font-mono-tabular {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
 
-  /* Precision desktop instrument range sliders */
+  /* Tactile hardware fader range sliders */
   input[type='range'] {
     -webkit-appearance: none;
     appearance: none;
@@ -42,9 +84,9 @@
   }
 
   input[type='range']::-webkit-slider-runnable-track {
-    height: 3px;
-    border-radius: 9999px;
-    background: #262a34;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--border-strong);
   }
 
   input[type='range']::-webkit-slider-thumb {
@@ -52,34 +94,34 @@
     appearance: none;
     height: 11px;
     width: 11px;
-    border-radius: 9999px;
-    background: #e2e8f0;
-    border: 1px solid #090a0d;
-    margin-top: -4px;
+    border-radius: 2px;
+    background: var(--ink-primary);
+    border: 1px solid var(--bg-panel);
+    margin-top: -4.5px;
     transition: background-color 120ms ease, transform 120ms ease;
   }
 
   input[type='range']:hover::-webkit-slider-thumb {
-    background: #3b9eff;
-    transform: scale(1.1);
+    background: var(--accent);
+    transform: scale(1.06);
   }
 
   input[type='range']::-moz-range-track {
-    height: 3px;
-    border-radius: 9999px;
-    background: #262a34;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--border-strong);
   }
 
   input[type='range']::-moz-range-thumb {
     height: 11px;
     width: 11px;
-    border-radius: 9999px;
-    background: #e2e8f0;
-    border: 1px solid #090a0d;
+    border-radius: 2px;
+    background: var(--ink-primary);
+    border: 1px solid var(--bg-panel);
   }
 
   input[type='checkbox'] {
-    accent-color: #3b9eff;
+    accent-color: var(--accent);
   }
 }
 
@@ -89,14 +131,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #111216;
+  background: var(--bg-chassis);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #282c37;
-  border-radius: 9999px;
+  background: var(--border-strong);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b4152;
+  background: var(--ink-muted);
 }

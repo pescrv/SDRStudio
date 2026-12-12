@@ -1,5 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  canUseAntennaWorkspace,
+  canUseDecodersWorkspace,
+  canUseProTools,
+  canUseReplay,
+  computeUnlockedLevel,
+  COURSE_STEPS,
+  evaluateCourseProgress,
+  getEffectiveUnlockLevel,
+  type CourseGuideSetup,
+  type ExperienceMode,
+} from '@/course/curriculum';
+import { DECODER_CATALOG } from '@/decoders/DecoderEngine';
+import type { DecoderId, DecoderPreset } from '@/decoders/types';
+import { SdrppBridgeClient } from '@/engine/SdrppBridgeClient';
+import { WebAudioMonitor, generateSyntheticFft } from '@/engine/SyntheticRfEngine';
+import type { ColormapId, EngineMode, FftFrame, StudioState, VfoState, WorkspaceTab } from '@/engine/types';
+import { useI18n } from '@/i18n/I18nContext';
+import {
   findBandsAtFrequency,
   loadBuiltInBandplans,
   loadCustomBandplans,
@@ -15,22 +33,67 @@ import type {
   DemodMode,
   ResolvedBand,
 } from '@/rf/types';
-import type { DecoderId, DecoderPreset } from '@/decoders/types';
-import { SdrppBridgeClient } from '@/engine/SdrppBridgeClient';
-import { WebAudioMonitor, generateSyntheticFft } from '@/engine/SyntheticRfEngine';
-import type { ColormapId, EngineMode, FftFrame, StudioState, VfoState, WorkspaceTab } from '@/engine/types';
-import { TopBar } from '@/components/TopBar';
-import { StatusBar } from '@/components/StatusBar';
-import { SpectrumWaterfall } from '@/components/SpectrumWaterfall';
-import { ControlDock } from '@/components/ControlDock';
 import { BandplanManagerModal } from '@/components/BandplanManagerModal';
 import { CommandPalette } from '@/components/CommandPalette';
+import { ControlDock } from '@/components/ControlDock';
+import { CourseRail } from '@/components/CourseRail';
+import { SpectrumWaterfall } from '@/components/SpectrumWaterfall';
+import { StatusBar } from '@/components/StatusBar';
+import { TopBar, type ThemeMode } from '@/components/TopBar';
 import { DecodersHub } from '@/components/decoders/DecodersHub';
-import { SignalInspectorCard } from '@/components/learning/SignalInspectorCard';
 import { AntennaLab } from '@/components/learning/AntennaLab';
 import { DspXrayPanel } from '@/components/learning/DspXrayPanel';
+import { SignalInspectorCard } from '@/components/learning/SignalInspectorCard';
 
-const VFO_PALETTE = ['#3B9EFF', '#F59E0B', '#A78BFA', '#34D399', '#FB7185'];
+const VFO_PALETTE = ['#EA580C', '#38BDF8', '#4ADE80', '#FBBF24', '#F472B6'];
+
+const THEME_KEY = 'sdrstudio.theme';
+const MODE_KEY = 'sdrstudio.experienceMode';
+const COURSE_KEY = 'sdrstudio.course.v1';
+
+interface SavedCourseState {
+  completedStepIds: string[];
+  unlockedLevel: number;
+  graduated: boolean;
+}
+
+function loadSavedTheme(): ThemeMode {
+  if (typeof window !== 'undefined') {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  }
+  return 'light';
+}
+
+function loadSavedExperienceMode(): ExperienceMode {
+  if (typeof window !== 'undefined') {
+    const saved = window.localStorage.getItem(MODE_KEY);
+    if (saved === 'course' || saved === 'pro') return saved;
+  }
+  return 'course';
+}
+
+function loadSavedCourseState(): SavedCourseState {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(COURSE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<SavedCourseState>;
+        const ids = Array.isArray(parsed.completedStepIds)
+          ? parsed.completedStepIds.filter((x): x is string => typeof x === 'string')
+          : [];
+        return {
+          completedStepIds: ids,
+          unlockedLevel: computeUnlockedLevel(ids),
+          graduated: COURSE_STEPS.every((s) => ids.includes(s.id)),
+        };
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+  }
+  return { completedStepIds: [], unlockedLevel: 1, graduated: false };
+}
 
 const INITIAL_STATE: StudioState = {
   engineMode: 'sandbox',
@@ -42,7 +105,7 @@ const INITIAL_STATE: StudioState = {
   nativeDecoders: [],
 
   running: true,
-  centerFreqHz: 145_800_000,
+  centerFreqHz: 98_000_000,
   sampleRateHz: 2_048_000,
   viewBandwidthHz: 2_048_000,
   viewOffsetHz: 0,
@@ -61,9 +124,9 @@ const INITIAL_STATE: StudioState = {
       id: 'vfo-radio',
       name: 'Radio',
       offsetHz: 0,
-      bandwidthHz: 12_500,
-      mode: 'NFM',
-      color: '#3B9EFF',
+      bandwidthHz: 200_000,
+      mode: 'WFM',
+      color: '#EA580C',
       squelchEnabled: true,
       squelchDb: -75,
       deemphasisUs: 50,
@@ -72,11 +135,11 @@ const INITIAL_STATE: StudioState = {
     },
   ],
   selectedVfoId: 'vfo-radio',
-  stepHz: 12_500,
+  stepHz: 100_000,
 
-  rfGainDb: 28,
+  rfGainDb: 26,
   agcEnabled: false,
-  fmNotchEnabled: true,
+  fmNotchEnabled: false,
   antennaId: 'quarter-wave',
   rxPolarization: 'vertical',
   locationId: 'indoor-window',
@@ -97,14 +160,50 @@ const INITIAL_STATE: StudioState = {
 };
 
 export const App: React.FC = () => {
+  const { locale } = useI18n();
   const [state, setState] = useState<StudioState>(INITIAL_STATE);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('explorer');
+  const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>(loadSavedExperienceMode);
+  const [courseState, setCourseState] = useState<SavedCourseState>(loadSavedCourseState);
+
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('radio');
   const [activeDecoderId, setActiveDecoderId] = useState<DecoderId>('adsb');
+  const [visitedDecoders, setVisitedDecoders] = useState<DecoderId[]>(['adsb']);
   const [showDecoderSpectrum, setShowDecoderSpectrum] = useState(false);
   const [showAcademySpectrum, setShowAcademySpectrum] = useState(false);
+  const [showDspXray, setShowDspXray] = useState(false);
+  const [openedDsp, setOpenedDsp] = useState(false);
+  const [openedReplay, setOpenedReplay] = useState(false);
+
   const [latestFrame, setLatestFrame] = useState<FftFrame | null>(null);
   const [bandplanModalOpen, setBandplanModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const effectiveLevel = getEffectiveUnlockLevel(experienceMode, courseState.unlockedLevel);
+
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    window.localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+
+  useEffect(() => {
+    window.localStorage.setItem(MODE_KEY, experienceMode);
+    if (experienceMode === 'course') {
+      if (activeTab === 'decoders' && !canUseDecodersWorkspace(courseState.unlockedLevel)) {
+        setActiveTab('radio');
+      } else if (activeTab === 'antenna' && !canUseAntennaWorkspace(courseState.unlockedLevel)) {
+        setActiveTab('radio');
+      }
+    }
+  }, [activeTab, courseState.unlockedLevel, experienceMode]);
+
+  useEffect(() => {
+    window.localStorage.setItem(COURSE_KEY, JSON.stringify(courseState));
+  }, [courseState]);
 
   const builtInPacks = useMemo(() => loadBuiltInBandplans(), []);
   const [customPacks, setCustomPacks] = useState<BandplanPack[]>(() => loadCustomBandplans());
@@ -144,26 +243,63 @@ export const App: React.FC = () => {
 
   const diagnostics = useMemo(
     () =>
-      evaluateRfCoach({
-        frequencyHz: tunedFreqHz,
-        activeBand,
-        mode: activeVfo.mode,
-        bandwidthHz: activeVfo.bandwidthHz,
-        rfGainDb: state.rfGainDb,
-        fmNotchEnabled: state.fmNotchEnabled,
-        squelchEnabled: activeVfo.squelchEnabled,
-        squelchDb: activeVfo.squelchDb,
-        antennaId: state.antennaId,
-        rxPolarization: state.rxPolarization,
-        locationId: state.locationId,
-        antennaHeightM: state.antennaHeightM,
-        coaxId: state.coaxId,
-        coaxLengthM: state.coaxLengthM,
-        snrDb: state.snrDb,
-        clipping: state.clipping,
-      }),
-    [activeBand, activeVfo, state, tunedFreqHz]
+      evaluateRfCoach(
+        {
+          frequencyHz: tunedFreqHz,
+          activeBand,
+          mode: activeVfo.mode,
+          bandwidthHz: activeVfo.bandwidthHz,
+          rfGainDb: state.rfGainDb,
+          fmNotchEnabled: state.fmNotchEnabled,
+          squelchEnabled: activeVfo.squelchEnabled,
+          squelchDb: activeVfo.squelchDb,
+          antennaId: state.antennaId,
+          rxPolarization: state.rxPolarization,
+          locationId: state.locationId,
+          antennaHeightM: state.antennaHeightM,
+          coaxId: state.coaxId,
+          coaxLengthM: state.coaxLengthM,
+          snrDb: state.snrDb,
+          clipping: state.clipping,
+        },
+        locale
+      ),
+    [activeBand, activeVfo, locale, state, tunedFreqHz]
   );
+
+  // Automatic practical course step verification
+  useEffect(() => {
+    if (courseState.graduated) return;
+    const res = evaluateCourseProgress(courseState.completedStepIds, {
+      state,
+      activeTab,
+      activeDecoderId,
+      visitedDecoders,
+      openedDsp,
+      openedReplay,
+    });
+    if (
+      res.newlyCompleted.length > 0 ||
+      res.unlockedLevel !== courseState.unlockedLevel ||
+      res.graduated !== courseState.graduated
+    ) {
+      setCourseState({
+        completedStepIds: res.completedIds,
+        unlockedLevel: res.unlockedLevel,
+        graduated: res.graduated,
+      });
+    }
+  }, [
+    activeDecoderId,
+    activeTab,
+    courseState.completedStepIds,
+    courseState.graduated,
+    courseState.unlockedLevel,
+    openedDsp,
+    openedReplay,
+    state,
+    visitedDecoders,
+  ]);
 
   const bridgeRef = useRef<SdrppBridgeClient | null>(null);
   const audioRef = useRef<WebAudioMonitor>(new WebAudioMonitor());
@@ -278,7 +414,16 @@ export const App: React.FC = () => {
       squelched,
       activeVfo.mode
     );
-  }, [activeVfo.mode, activeVfo.squelchDb, activeVfo.squelchEnabled, state.audioEnabled, state.audioVolume, state.running, state.signalPeakDb, state.snrDb]);
+  }, [
+    activeVfo.mode,
+    activeVfo.squelchDb,
+    activeVfo.squelchEnabled,
+    state.audioEnabled,
+    state.audioVolume,
+    state.running,
+    state.signalPeakDb,
+    state.snrDb,
+  ]);
 
   useEffect(() => {
     if (!state.recording) return;
@@ -294,8 +439,8 @@ export const App: React.FC = () => {
     const frames: FftFrame[] = [];
     const nowSec = performance.now() / 1000;
     for (let i = 0; i < 120; i++) {
-      const t = nowSec - (120 - i) * 0.08;
-      frames.push(generateSyntheticFft({ ...baseState, centerFreqHz: state.centerFreqHz }, t).frame);
+      const tSec = nowSec - (120 - i) * 0.08;
+      frames.push(generateSyntheticFft({ ...baseState, centerFreqHz: state.centerFreqHz }, tSec).frame);
     }
     return frames;
   }, [state.centerFreqHz, state.engineMode]);
@@ -340,6 +485,29 @@ export const App: React.FC = () => {
     [handleTuneVfo]
   );
 
+  const handleTuneWithPreset = useCallback(
+    (freqHz: number, mode?: DemodMode, bwHz?: number) => {
+      handleTuneActive(freqHz);
+      if (mode || bwHz) {
+        setState((prev) => ({
+          ...prev,
+          vfos: prev.vfos.map((v) =>
+            v.id === prev.selectedVfoId
+              ? {
+                  ...v,
+                  mode: mode ?? v.mode,
+                  bandwidthHz: bwHz ?? v.bandwidthHz,
+                }
+              : v
+          ),
+        }));
+        if (mode) sendBridgeIfConnected('radio.setMode', { mode });
+        if (bwHz) sendBridgeIfConnected('radio.setBandwidth', { bandwidth: bwHz });
+      }
+    },
+    [handleTuneActive, sendBridgeIfConnected]
+  );
+
   const handleSelectBand = useCallback(
     (band: ResolvedBand, alsoMountAntenna = false) => {
       const targetHz = band.centerHz ?? Math.round((band.startHz + band.endHz) / 2);
@@ -374,6 +542,7 @@ export const App: React.FC = () => {
   const handleSelectDecoder = useCallback(
     (preset: DecoderPreset, alsoOptimizeAntenna = false) => {
       setActiveDecoderId(preset.id);
+      setVisitedDecoders((prev) => (prev.includes(preset.id) ? prev : [...prev, preset.id]));
       handleTuneActive(preset.freqHz);
       setState((prev) => ({
         ...prev,
@@ -426,6 +595,39 @@ export const App: React.FC = () => {
     [sendBridgeIfConnected]
   );
 
+  const handleGuideMe = useCallback(
+    (setup: CourseGuideSetup) => {
+      if (setup.tab) {
+        setActiveTab(setup.tab);
+      }
+      if (setup.decoderId) {
+        const preset = DECODER_CATALOG.find((d) => d.id === setup.decoderId);
+        if (preset) {
+          handleSelectDecoder(preset, false);
+        }
+      } else if (setup.freqHz) {
+        handleTuneWithPreset(setup.freqHz, setup.mode, setup.bwHz);
+      }
+      if (setup.openDsp) {
+        setShowDspXray(true);
+        setOpenedDsp(true);
+      }
+    },
+    [handleSelectDecoder, handleTuneWithPreset]
+  );
+
+  const handleSkipStep = useCallback((stepId: string) => {
+    setCourseState((prev) => {
+      if (prev.completedStepIds.includes(stepId)) return prev;
+      const nextIds = [...prev.completedStepIds, stepId];
+      return {
+        completedStepIds: nextIds,
+        unlockedLevel: computeUnlockedLevel(nextIds),
+        graduated: COURSE_STEPS.every((s) => nextIds.includes(s.id)),
+      };
+    });
+  }, []);
+
   const handleChangeEngineMode = (mode: EngineMode) => {
     setState((prev) => ({ ...prev, engineMode: mode }));
     if (mode === 'bridge') {
@@ -470,12 +672,22 @@ export const App: React.FC = () => {
     });
   };
 
+  const handleSwitchTabGuarded = useCallback(
+    (tab: WorkspaceTab) => {
+      if (tab === 'antenna' && !canUseAntennaWorkspace(effectiveLevel)) return;
+      if (tab === 'decoders' && !canUseDecodersWorkspace(effectiveLevel)) return;
+      setActiveTab(tab);
+    },
+    [effectiveLevel]
+  );
+
   const renderSpectrum = (compact: boolean) => (
     <SpectrumWaterfall
       state={state}
       latestFrame={latestFrame}
       seedFrames={seedFrames}
       compact={compact}
+      canUseReplay={canUseReplay(effectiveLevel)}
       activeBands={activeBands}
       onTuneVfo={handleTuneVfo}
       onSetVfoBandwidth={(vfoId, bwHz) => {
@@ -499,16 +711,25 @@ export const App: React.FC = () => {
         setState((prev) => ({ ...prev, fftMinDb, fftMaxDb }));
         sendBridgeIfConnected('fft.setRange', { min: fftMinDb, max: fftMaxDb });
       }}
+      onToggleReplayView={() => setOpenedReplay(true)}
     />
   );
 
+  const isProDspVisible = showDspXray && canUseProTools(effectiveLevel);
+
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#090A0D] text-[#F1F3F5]">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[var(--bg-chassis)] text-[var(--ink-primary)]">
       <TopBar
         state={state}
         activeTab={activeTab}
+        experienceMode={experienceMode}
+        effectiveLevel={effectiveLevel}
+        unlockedLevel={courseState.unlockedLevel}
+        theme={theme}
         activePackCount={enabledPackIds.size}
-        onChangeTab={setActiveTab}
+        onChangeTab={handleSwitchTabGuarded}
+        onChangeExperienceMode={setExperienceMode}
+        onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
         onTuneFreq={handleTuneActive}
         onTogglePlay={() => {
           const next = !state.running;
@@ -522,28 +743,17 @@ export const App: React.FC = () => {
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
-      {/* Edge-to-Edge Main Workspace + Right Inspector Rail */}
+      {/* Edge-to-Edge Main Workspace + Progressive Right Inspector Rail */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <main className="flex flex-1 min-w-0 min-h-0 flex-col overflow-hidden">
-          {activeTab === 'explorer' && (
+          {activeTab === 'radio' && (
             <>
-              {renderSpectrum(false)}
-              <SignalInspectorCard
-                frequencyHz={tunedFreqHz}
-                activeBand={activeBand}
-                nearestBand={nearestBand}
-                onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
-                onJumpToBand={(band) => handleSelectBand(band, false)}
-              />
-            </>
-          )}
-
-          {activeTab === 'pro' && (
-            <>
-              {renderSpectrum(true)}
-              <div className="shrink-0 border-t border-[#23262F] bg-[#0D0E12] p-3">
-                <DspXrayPanel state={state} />
-              </div>
+              {renderSpectrum(isProDspVisible)}
+              {isProDspVisible && (
+                <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-2.5">
+                  <DspXrayPanel state={state} />
+                </div>
+              )}
               <SignalInspectorCard
                 frequencyHz={tunedFreqHz}
                 activeBand={activeBand}
@@ -573,14 +783,14 @@ export const App: React.FC = () => {
                 }}
               />
               {showDecoderSpectrum && (
-                <div className="flex h-64 shrink-0 flex-col border-t border-[#23262F]">
+                <div className="flex h-64 shrink-0 flex-col border-t border-[var(--border-subtle)]">
                   {renderSpectrum(true)}
                 </div>
               )}
             </>
           )}
 
-          {activeTab === 'academy' && (
+          {activeTab === 'antenna' && (
             <>
               <AntennaLab
                 state={state}
@@ -594,23 +804,7 @@ export const App: React.FC = () => {
                 coaxLengthM={state.coaxLengthM}
                 showSpectrumStrip={showAcademySpectrum}
                 onToggleSpectrumStrip={() => setShowAcademySpectrum((v) => !v)}
-                onTuneFreq={(freqHz, mode, bwHz) => {
-                  handleTuneActive(freqHz);
-                  if (mode || bwHz) {
-                    setState((prev) => ({
-                      ...prev,
-                      vfos: prev.vfos.map((v) =>
-                        v.id === prev.selectedVfoId
-                          ? {
-                              ...v,
-                              mode: mode ?? v.mode,
-                              bandwidthHz: bwHz ?? v.bandwidthHz,
-                            }
-                          : v
-                      ),
-                    }));
-                  }
-                }}
+                onTuneFreq={handleTuneWithPreset}
                 onSelectAntenna={(antennaId, defaultPol) =>
                   setState((prev) => ({ ...prev, antennaId, rxPolarization: defaultPol }))
                 }
@@ -622,7 +816,7 @@ export const App: React.FC = () => {
                 onSetCoax={(coaxId, coaxLengthM) => setState((prev) => ({ ...prev, coaxId, coaxLengthM }))}
               />
               {showAcademySpectrum && (
-                <div className="flex h-64 shrink-0 flex-col border-t border-[#23262F]">
+                <div className="flex h-64 shrink-0 flex-col border-t border-[var(--border-subtle)]">
                   {renderSpectrum(true)}
                 </div>
               )}
@@ -632,7 +826,20 @@ export const App: React.FC = () => {
 
         <ControlDock
           state={state}
-          activeTab={activeTab}
+          experienceMode={experienceMode}
+          effectiveLevel={effectiveLevel}
+          showDspXray={showDspXray}
+          onToggleDspXray={() => {
+            setShowDspXray((prev) => {
+              const next = !prev;
+              if (next) setOpenedDsp(true);
+              return next;
+            });
+          }}
+          onSwitchToPro={() => setExperienceMode('pro')}
+          onQuickTuneFreq={handleTuneWithPreset}
+          onToggleAudio={() => setState((prev) => ({ ...prev, audioEnabled: !prev.audioEnabled }))}
+          onSetVolume={(audioVolume) => setState((prev) => ({ ...prev, audioVolume }))}
           onSetDemodMode={(mode: DemodMode) => {
             setState((prev) => ({
               ...prev,
@@ -726,7 +933,7 @@ export const App: React.FC = () => {
               return {
                 ...prev,
                 recording: false,
-                lastRecordingSummary: `Baseband guardado (${prev.recordingSeconds}s @ ${(prev.centerFreqHz / 1e6).toFixed(3)} MHz, ~${mb} MB)`,
+                lastRecordingSummary: `IQ saved (${prev.recordingSeconds}s @ ${(prev.centerFreqHz / 1e6).toFixed(3)} MHz, ~${mb} MB)`,
               };
             });
           }}
@@ -746,12 +953,24 @@ export const App: React.FC = () => {
         />
       </div>
 
+      {experienceMode === 'course' && (
+        <CourseRail
+          completedStepIds={courseState.completedStepIds}
+          unlockedLevel={courseState.unlockedLevel}
+          graduated={courseState.graduated}
+          onGuideMe={handleGuideMe}
+          onSkipStep={handleSkipStep}
+          onSwitchToPro={() => setExperienceMode('pro')}
+        />
+      )}
+
       <StatusBar
         state={state}
         diagnostics={diagnostics}
         activePackCodes={activePackCodes}
+        effectiveLevel={effectiveLevel}
         onApplyFix={handleApplyFix}
-        onOpenAntennaLab={() => setActiveTab('academy')}
+        onOpenAntennaLab={() => handleSwitchTabGuarded('antenna')}
       />
 
       <BandplanManagerModal
@@ -772,11 +991,20 @@ export const App: React.FC = () => {
         bands={activeBands}
         onClose={() => setPaletteOpen(false)}
         onSelectBand={(band) => handleSelectBand(band, false)}
-        onSelectDecoder={(preset) => handleSelectDecoder(preset, false)}
+        onSelectDecoder={(preset) => {
+          setExperienceMode('pro');
+          handleSelectDecoder(preset, false);
+        }}
         onSelectAntenna={(ant: AntennaDef) =>
           setState((prev) => ({ ...prev, antennaId: ant.id, rxPolarization: ant.nativePolarization }))
         }
-        onChangeTab={setActiveTab}
+        onChangeTab={(tab) => {
+          if (tab !== 'radio') {
+            setExperienceMode('pro');
+          }
+          setActiveTab(tab);
+        }}
+        onChangeExperienceMode={setExperienceMode}
       />
     </div>
   );

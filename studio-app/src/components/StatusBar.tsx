@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Check, ChevronUp, Wrench } from 'lucide-react';
+import { AlertTriangle, Check, ChevronUp, Lock, Wrench } from 'lucide-react';
+import { canUseAntennaWorkspace, canUseRfCoach } from '@/course/curriculum';
+import { useI18n } from '@/i18n/I18nContext';
 import { getAntennaById, getLocationById } from '@/rf/antennaPhysics';
 import type { CoachDiagnostic, CoachFixPatch } from '@/rf/types';
 import type { StudioState } from '@/engine/types';
@@ -8,6 +10,7 @@ interface StatusBarProps {
   state: StudioState;
   diagnostics: CoachDiagnostic[];
   activePackCodes: string[];
+  effectiveLevel: number;
   onApplyFix: (patch: CoachFixPatch) => void;
   onOpenAntennaLab: () => void;
 }
@@ -16,40 +19,59 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   state,
   diagnostics,
   activePackCodes,
+  effectiveLevel,
   onApplyFix,
   onOpenAntennaLab,
 }) => {
+  const { t } = useI18n();
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const ant = getAntennaById(state.antennaId);
   const loc = getLocationById(state.locationId);
+  const antLabel = t.antennaLab.antennas[ant.id]?.shortName ?? ant.shortName;
+  const locLabel = t.antennaLab.locations[loc.id] ?? loc.shortName;
+
+  const antennaUnlocked = canUseAntennaWorkspace(effectiveLevel);
+  const coachUnlocked = canUseRfCoach(effectiveLevel);
 
   const actionable = diagnostics.filter((d) => d.severity === 'critical' || d.severity === 'warning');
   const primaryAlert = actionable[0] ?? diagnostics[0];
-  const hasAlert = actionable.length > 0;
+  const hasAlert = actionable.length > 0 && coachUnlocked;
 
   return (
-    <footer className="relative flex h-7 shrink-0 items-center justify-between gap-3 border-t border-[#23262F] bg-[#111216] px-3 text-[11px] text-[#969CA8] select-none">
+    <footer className="relative flex h-7 shrink-0 items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 text-[11px] text-[var(--ink-secondary)] select-none">
       {/* Left: Physical setup & Active bandplan layers */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
+          disabled={!antennaUnlocked}
           onClick={onOpenAntennaLab}
-          className="flex items-center gap-1.5 whitespace-nowrap text-[#CBD2DC] transition hover:text-white"
-          title="Abrir configuración de Antena, Polarización y Ubicación"
+          className={`flex items-center gap-1.5 whitespace-nowrap transition ${
+            antennaUnlocked
+              ? 'text-[var(--ink-primary)] hover:text-[var(--accent)]'
+              : 'cursor-not-allowed text-[var(--ink-muted)]'
+          }`}
+          title={
+            antennaUnlocked
+              ? t.statusBar.antennaConfigTitle
+              : `${t.topbar.tabs.antenna}: ${t.topbar.lockedTabHint} 4`
+          }
         >
-          <span>{ant.shortName}</span>
-          <span className="text-[#5E6472]">·</span>
+          {!antennaUnlocked && <Lock className="h-2.5 w-2.5" />}
+          <span>{antLabel}</span>
+          <span className="text-[var(--ink-muted)]">·</span>
           <span className="uppercase">{state.rxPolarization}</span>
-          <span className="text-[#5E6472]">·</span>
+          <span className="text-[var(--ink-muted)]">·</span>
           <span>
-            {loc.shortName} ({state.antennaHeightM}m)
+            {locLabel} ({state.antennaHeightM}m)
           </span>
         </button>
 
-        <div className="hidden md:flex items-center gap-1 text-[10px] text-[#5E6472] truncate">
-          <span>Capas:</span>
-          <span className="font-mono-tabular text-[#8C93A0]">{activePackCodes.join(' · ')}</span>
+        <div className="hidden md:flex items-center gap-1 text-[10px] text-[var(--ink-muted)] truncate">
+          <span>{t.statusBar.layers}</span>
+          <span className="font-mono-tabular text-[var(--ink-secondary)]">
+            {activePackCodes.join(' · ')}
+          </span>
         </div>
       </div>
 
@@ -57,30 +79,39 @@ export const StatusBar: React.FC<StatusBarProps> = ({
       <div className="flex items-center gap-3 shrink-0">
         <div className="hidden sm:flex items-center gap-2 font-mono-tabular text-[11px]">
           <span>
-            Pico <strong className="font-medium text-[#E2E8F0]">{state.signalPeakDb}</strong>
+            {t.statusBar.peak}{' '}
+            <strong className="font-medium text-[var(--ink-primary)]">{state.signalPeakDb}</strong>
           </span>
-          <span className="text-[#4A505E]">/</span>
+          <span className="text-[var(--border-strong)]">/</span>
           <span>
-            Ruido <strong className="font-medium text-[#969CA8]">{state.noiseFloorDb} dBFS</strong>
+            {t.statusBar.noise}{' '}
+            <strong className="font-medium text-[var(--ink-secondary)]">
+              {state.noiseFloorDb} dBFS
+            </strong>
           </span>
-          <span className="text-[#4A505E]">·</span>
+          <span className="text-[var(--border-strong)]">·</span>
           <span>
-            SNR <strong className="font-medium text-[#3B9EFF]">{state.snrDb.toFixed(1)} dB</strong>
+            {t.statusBar.snr}{' '}
+            <strong className="font-medium text-[var(--accent)]">
+              {state.snrDb.toFixed(1)} dB
+            </strong>
           </span>
         </div>
 
-        <div className="h-3.5 w-px bg-[#23262F]" />
+        <div className="h-3.5 w-px bg-[var(--border-subtle)]" />
 
         <div className="flex items-center gap-1.5">
-          {hasAlert && primaryAlert ? (
+          {!coachUnlocked ? (
+            <span className="text-[10px] text-[var(--ink-muted)]">{t.statusBar.learningHint}</span>
+          ) : hasAlert && primaryAlert ? (
             <>
               <button
                 type="button"
                 onClick={() => setPopoverOpen((p) => !p)}
                 className={`flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
                   primaryAlert.severity === 'critical'
-                    ? 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                    : 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                    ? 'bg-[var(--danger-bg)] text-[var(--danger-fg)]'
+                    : 'bg-[var(--warn-bg)] text-[var(--warn-fg)]'
                 }`}
               >
                 <AlertTriangle className="h-3 w-3" />
@@ -91,9 +122,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 <button
                   type="button"
                   onClick={() => onApplyFix(primaryAlert.fixPatch!)}
-                  className="flex items-center gap-1 whitespace-nowrap rounded bg-[#20232C] px-1.5 py-0.5 text-[10px] font-medium text-[#F1F3F5] hover:bg-[#2A2F3B]"
+                  className="flex items-center gap-1 whitespace-nowrap rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
                 >
-                  <Wrench className="h-2.5 w-2.5 text-[#3B9EFF]" />
+                  <Wrench className="h-2.5 w-2.5 text-[var(--accent)]" />
                   {primaryAlert.fixLabel}
                 </button>
               )}
@@ -102,10 +133,10 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             <button
               type="button"
               onClick={() => setPopoverOpen((p) => !p)}
-              className="flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium text-[#8C93A0] transition hover:bg-[#171920] hover:text-[#F1F3F5]"
+              className="flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--bg-chassis)] hover:text-[var(--ink-primary)]"
             >
-              <Check className="h-3 w-3 text-emerald-400" />
-              <span>RF OK</span>
+              <Check className="h-3 w-3 text-[var(--success-fg)]" />
+              <span>{t.statusBar.rfOk}</span>
               <ChevronUp className="h-2.5 w-2.5" />
             </button>
           )}
@@ -113,33 +144,36 @@ export const StatusBar: React.FC<StatusBarProps> = ({
       </div>
 
       {/* Diagnostics upward popover */}
-      {popoverOpen && (
-        <div className="absolute right-3 bottom-8 z-40 w-96 rounded-lg border border-[#282C37] bg-[#14161D] p-3 shadow-2xl">
-          <div className="mb-2 flex items-center justify-between border-b border-[#23262F] pb-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#CBD2DC]">
-              Diagnóstico de Cadena RF
+      {popoverOpen && coachUnlocked && (
+        <div className="absolute right-3 bottom-8 z-40 w-96 rounded-md border border-[var(--border-strong)] bg-[var(--bg-panel)] p-3 shadow-xl">
+          <div className="mb-2 flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+              {t.statusBar.rfCoachTitle}
             </span>
             <button
               type="button"
               onClick={() => setPopoverOpen(false)}
-              className="text-[11px] text-[#7B8393] hover:text-white"
+              className="text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             >
-              Cerrar
+              {t.common.close}
             </button>
           </div>
           <div className="space-y-2">
             {diagnostics.map((diag) => (
-              <div key={diag.id} className="rounded border border-[#23262F] bg-[#111216] p-2 text-xs">
+              <div
+                key={diag.id}
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-2 text-xs"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <span
                     className={`font-medium ${
                       diag.severity === 'critical'
-                        ? 'text-rose-300'
+                        ? 'text-[var(--danger-fg)]'
                         : diag.severity === 'warning'
-                          ? 'text-amber-300'
+                          ? 'text-[var(--warn-fg)]'
                           : diag.severity === 'tip'
-                            ? 'text-[#7CC4FF]'
-                            : 'text-emerald-300'
+                            ? 'text-[var(--accent-ink)]'
+                            : 'text-[var(--success-fg)]'
                     }`}
                   >
                     {diag.title}
@@ -151,13 +185,15 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                         onApplyFix(diag.fixPatch!);
                         setPopoverOpen(false);
                       }}
-                      className="shrink-0 rounded bg-[#20232C] px-2 py-0.5 text-[10px] font-medium text-[#F1F3F5] hover:bg-[#3B9EFF]/25"
+                      className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
                     >
                       {diag.fixLabel}
                     </button>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#969CA8]">{diag.explanation}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                  {diag.explanation}
+                </p>
               </div>
             ))}
           </div>

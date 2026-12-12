@@ -7,11 +7,18 @@
 #include <sstream>
 
 #ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <WinSock2.h>
 #include <WS2tcpip.h>
 #pragma comment(lib, "ws2_32.lib")
 #define CLOSESOCKET(s) closesocket((SOCKET)(s))
 #define INVALID_SOCK ((intptr_t)INVALID_SOCKET)
+#define SOCK_NATIVE(s) ((SOCKET)(s))
 #define SEND_FLAGS 0
 #else
 #include <arpa/inet.h>
@@ -24,6 +31,7 @@
 #include <unistd.h>
 #define CLOSESOCKET(s) ::close((int)(s))
 #define INVALID_SOCK (-1)
+#define SOCK_NATIVE(s) ((int)(s))
 #ifdef MSG_NOSIGNAL
 #define SEND_FLAGS MSG_NOSIGNAL
 #else
@@ -198,9 +206,9 @@ namespace studio_ws {
         }
 
         int opt = 1;
-        setsockopt((int)sock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
+        setsockopt(SOCK_NATIVE(sock), SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&opt), sizeof(opt));
 
-        if (::bind((int)sock, res->ai_addr, static_cast<socklen_t>(res->ai_addrlen)) != 0) {
+        if (::bind(SOCK_NATIVE(sock), res->ai_addr, static_cast<socklen_t>(res->ai_addrlen)) != 0) {
             CLOSESOCKET(sock);
             freeaddrinfo(res);
             flog::error("studio_bridge: bind failed on {0}:{1}", hostStr, portNum);
@@ -208,7 +216,7 @@ namespace studio_ws {
         }
         freeaddrinfo(res);
 
-        if (::listen((int)sock, 16) != 0) {
+        if (::listen(SOCK_NATIVE(sock), 16) != 0) {
             CLOSESOCKET(sock);
             flog::error("studio_bridge: listen failed on {0}:{1}", hostStr, portNum);
             return false;
@@ -291,16 +299,16 @@ namespace studio_ws {
 #endif
             struct sockaddr_in addr{};
             socklen_t addrLen = sizeof(addr);
-            intptr_t clientSock = static_cast<intptr_t>(::accept((int)listenSock, reinterpret_cast<struct sockaddr*>(&addr), &addrLen));
+            intptr_t clientSock = static_cast<intptr_t>(::accept(SOCK_NATIVE(listenSock), reinterpret_cast<struct sockaddr*>(&addr), &addrLen));
             if (clientSock == INVALID_SOCK) {
                 if (!running.load()) break;
                 continue;
             }
 
             int flag = 1;
-            setsockopt((int)clientSock, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&flag), sizeof(flag));
+            setsockopt(SOCK_NATIVE(clientSock), IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&flag), sizeof(flag));
 #ifdef SO_NOSIGPIPE
-            setsockopt((int)clientSock, SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<const char*>(&flag), sizeof(flag));
+            setsockopt(SOCK_NATIVE(clientSock), SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<const char*>(&flag), sizeof(flag));
 #endif
 
             auto conn = std::make_shared<ClientConn>();
@@ -330,7 +338,7 @@ namespace studio_ws {
                 return;
             }
 #endif
-            int n = ::recv((int)client->sock, tmp, sizeof(tmp), 0);
+            int n = ::recv(SOCK_NATIVE(client->sock), tmp, sizeof(tmp), 0);
             if (n <= 0) {
                 CLOSESOCKET(client->sock);
                 client->sock = INVALID_SOCK;
@@ -596,7 +604,7 @@ namespace studio_ws {
             if (pr == 0) continue;
             if (pr < 0) return false;
 #endif
-            int n = ::recv((int)sock, reinterpret_cast<char*>(buf + got), static_cast<int>(len - got), 0);
+            int n = ::recv(SOCK_NATIVE(sock), reinterpret_cast<char*>(buf + got), static_cast<int>(len - got), 0);
             if (n <= 0) return false;
             got += static_cast<size_t>(n);
         }
@@ -606,7 +614,7 @@ namespace studio_ws {
     bool WsServer::sendAll(intptr_t sock, const uint8_t* data, size_t len) {
         size_t sent = 0;
         while (sent < len) {
-            int n = ::send((int)sock, reinterpret_cast<const char*>(data + sent), static_cast<int>(len - sent), SEND_FLAGS);
+            int n = ::send(SOCK_NATIVE(sock), reinterpret_cast<const char*>(data + sent), static_cast<int>(len - sent), SEND_FLAGS);
             if (n <= 0) return false;
             sent += static_cast<size_t>(n);
         }

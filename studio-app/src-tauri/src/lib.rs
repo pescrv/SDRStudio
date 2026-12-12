@@ -4,9 +4,13 @@ use tauri::Manager;
 
 fn resolve_bandplans_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     if let Ok(res_dir) = app.path().resource_dir() {
-        let bundled = res_dir.join("studio_config").join("bandplans");
-        if bundled.exists() {
-            return Ok(bundled);
+        let primary = res_dir.join("resources").join("bandplans");
+        if primary.exists() {
+            return Ok(primary);
+        }
+        let legacy = res_dir.join("studio_config").join("bandplans");
+        if legacy.exists() {
+            return Ok(legacy);
         }
     }
 

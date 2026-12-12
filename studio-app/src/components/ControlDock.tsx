@@ -1,11 +1,25 @@
 import React from 'react';
-import { Disc, Plus, Trash2 } from 'lucide-react';
-import type { StudioState, WorkspaceTab } from '@/engine/types';
+import { Activity, Disc, Lock, Plus, Trash2, Volume2, VolumeX } from 'lucide-react';
+import {
+  canUseDemodControls,
+  canUseProTools,
+  canUseRfFrontEnd,
+  type ExperienceMode,
+} from '@/course/curriculum';
+import { useI18n } from '@/i18n/I18nContext';
+import type { StudioState } from '@/engine/types';
 import type { DemodMode } from '@/rf/types';
 
 interface ControlDockProps {
   state: StudioState;
-  activeTab: WorkspaceTab;
+  experienceMode: ExperienceMode;
+  effectiveLevel: number;
+  showDspXray: boolean;
+  onToggleDspXray: () => void;
+  onSwitchToPro: () => void;
+  onQuickTuneFreq: (freqHz: number, mode?: DemodMode, bwHz?: number) => void;
+  onToggleAudio: () => void;
+  onSetVolume: (vol: number) => void;
   onSetDemodMode: (mode: DemodMode) => void;
   onSetBandwidth: (bwHz: number) => void;
   onSetStep: (stepHz: number) => void;
@@ -40,9 +54,23 @@ const STEPS = [
   { label: '100 kHz', hz: 100000 },
 ];
 
+const QUICK_PRESETS: Array<{ freqHz: number; mode: DemodMode; bwHz: number }> = [
+  { freqHz: 98_000_000, mode: 'WFM', bwHz: 200_000 },
+  { freqHz: 126_500_000, mode: 'AM', bwHz: 10_000 },
+  { freqHz: 145_800_000, mode: 'NFM', bwHz: 12_500 },
+  { freqHz: 446_006_250, mode: 'NFM', bwHz: 12_500 },
+];
+
 export const ControlDock: React.FC<ControlDockProps> = ({
   state,
-  activeTab,
+  experienceMode,
+  effectiveLevel,
+  showDspXray,
+  onToggleDspXray,
+  onSwitchToPro,
+  onQuickTuneFreq,
+  onToggleAudio,
+  onSetVolume,
   onSetDemodMode,
   onSetBandwidth,
   onSetStep,
@@ -64,144 +92,233 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onDisconnectBridge,
   onSelectSource,
 }) => {
+  const { t } = useI18n();
   const activeVfo = state.vfos.find((v) => v.id === state.selectedVfoId) ?? state.vfos[0];
-  const isPro = activeTab === 'pro';
+
+  const showDemod = canUseDemodControls(effectiveLevel);
+  const showRf = canUseRfFrontEnd(effectiveLevel);
+  const showPro = canUseProTools(effectiveLevel);
+
+  const lockedHint =
+    effectiveLevel < 2
+      ? t.controlDock.lockedSummaryL2
+      : effectiveLevel < 3
+        ? t.controlDock.lockedSummaryL3
+        : t.controlDock.lockedSummaryL6;
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col divide-y divide-[#23262F] overflow-y-auto border-l border-[#23262F] bg-[#111216]">
-      {/* Demodulator Section */}
-      <section className="p-3">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
-            Demodulador · {activeVfo?.name}
-          </h3>
-          <span className="font-mono-tabular text-[11px] text-[#969CA8]">
-            {((state.centerFreqHz + (activeVfo?.offsetHz ?? 0)) / 1e6).toFixed(4)} MHz
-          </span>
-        </div>
-
-        <div className="grid grid-cols-4 gap-1">
-          {MODES.map((m) => {
-            const active = activeVfo?.mode === m;
-            return (
+    <aside className="flex w-72 shrink-0 flex-col divide-y divide-[var(--border-subtle)] overflow-y-auto border-l border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+      {/* Compact Audio & Quick Start (Always crisp for beginners / small screens) */}
+      {(effectiveLevel <= 2 || typeof window !== 'undefined') && (
+        <section className="p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {t.topbar.volumeTitle}
+            </span>
+            <div className="flex items-center gap-2">
               <button
-                key={m}
                 type="button"
-                onClick={() => onSetDemodMode(m)}
-                className={`h-7 rounded border text-[11px] font-semibold transition ${
-                  active
-                    ? 'border-[#3B9EFF]/60 bg-[#3B9EFF]/18 text-[#7CC4FF]'
-                    : 'border-[#23262F] bg-[#171920] text-[#969CA8] hover:bg-[#1E212B] hover:text-[#F1F3F5]'
+                onClick={onToggleAudio}
+                className={`flex h-6 items-center gap-1 rounded border px-2 text-[11px] font-medium transition ${
+                  state.audioEnabled
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                {m}
+                {state.audioEnabled ? (
+                  <Volume2 className="h-3 w-3" />
+                ) : (
+                  <VolumeX className="h-3 w-3" />
+                )}
+                <span>{state.audioEnabled ? 'On' : 'Off'}</span>
               </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-3 space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#969CA8]">Ancho de filtro</span>
-            <span className="font-mono-tabular text-[#E2E8F0]">
-              {activeVfo.bandwidthHz >= 1000
-                ? `${(activeVfo.bandwidthHz / 1000).toFixed(1)} kHz`
-                : `${activeVfo.bandwidthHz} Hz`}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={300}
-            max={activeVfo.mode === 'WFM' ? 250000 : activeVfo.mode === 'RAW' ? 2400000 : 32000}
-            step={activeVfo.mode === 'WFM' ? 5000 : 250}
-            value={activeVfo.bandwidthHz}
-            onChange={(e) => onSetBandwidth(parseInt(e.target.value, 10))}
-            className="w-full"
-          />
-        </div>
-
-        <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
-          <span className="text-[#969CA8]">Paso de sintonía</span>
-          <select
-            value={state.stepHz}
-            onChange={(e) => onSetStep(parseInt(e.target.value, 10))}
-            className="h-6 rounded border border-[#23262F] bg-[#171920] px-1.5 text-[11px] text-[#E2E8F0] outline-none"
-          >
-            {STEPS.map((s) => (
-              <option key={s.hz} value={s.hz}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="mt-3 space-y-1 border-t border-[#23262F]/70 pt-2.5">
-          <div className="flex items-center justify-between text-[11px]">
-            <label className="flex cursor-pointer items-center gap-1.5 text-[#CBD2DC]">
               <input
-                type="checkbox"
-                checked={activeVfo.squelchEnabled}
-                onChange={(e) => onSetSquelch(e.target.checked, activeVfo.squelchDb)}
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={state.audioVolume}
+                onChange={(e) => onSetVolume(parseFloat(e.target.value))}
+                className="w-16"
               />
-              Squelch
-            </label>
-            <span className="font-mono-tabular text-[#969CA8]">{activeVfo.squelchDb} dBFS</span>
+            </div>
           </div>
-          <input
-            type="range"
-            min={-120}
-            max={-20}
-            step={1}
-            value={activeVfo.squelchDb}
-            onChange={(e) => onSetSquelch(activeVfo.squelchEnabled, parseInt(e.target.value, 10))}
-            className="w-full"
-          />
-        </div>
 
-        {isPro && (
-          <div className="mt-2.5 space-y-2 border-t border-[#23262F]/70 pt-2.5 text-[11px]">
-            <div className="flex items-center justify-between">
-              <span className="text-[#969CA8]">De-énfasis FM</span>
-              <div className="flex gap-1">
-                {([0, 50, 75] as const).map((us) => (
-                  <button
-                    key={us}
-                    type="button"
-                    onClick={() => onSetDeemphasis(us)}
-                    className={`rounded border px-2 py-0.5 text-[10px] font-medium ${
-                      activeVfo.deemphasisUs === us
-                        ? 'border-[#3B9EFF]/60 bg-[#3B9EFF]/18 text-[#7CC4FF]'
-                        : 'border-[#23262F] bg-[#171920] text-[#8C93A0]'
-                    }`}
-                  >
-                    {us === 0 ? 'Off' : `${us} µs`}
-                  </button>
-                ))}
+          {effectiveLevel <= 2 && (
+            <div>
+              <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                {t.controlDock.quickStartTitle}
+              </h3>
+              <div className="grid grid-cols-2 gap-1.5">
+                {t.controlDock.quickStarts.map((qs, idx) => {
+                  const p = QUICK_PRESETS[idx];
+                  const active =
+                    Math.abs(state.centerFreqHz + (activeVfo?.offsetHz ?? 0) - p.freqHz) < 15_000;
+                  return (
+                    <button
+                      key={qs.label}
+                      type="button"
+                      onClick={() => onQuickTuneFreq(p.freqHz, p.mode, p.bwHz)}
+                      className={`rounded border p-2 text-left transition ${
+                        active
+                          ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+                      }`}
+                    >
+                      <div className="text-[11px] font-semibold">{qs.label}</div>
+                      <div
+                        className={`font-mono-tabular text-[10px] ${
+                          active ? 'opacity-80' : 'text-[var(--ink-muted)]'
+                        }`}
+                      >
+                        {qs.freqMhz}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
+          )}
+        </section>
+      )}
 
-            <label className="flex cursor-pointer items-center justify-between text-[#CBD2DC]">
-              <span>Filtro Notch IF</span>
-              <input type="checkbox" checked={activeVfo.notchEnabled} onChange={onToggleNotch} />
-            </label>
-          </div>
-        )}
-      </section>
-
-      {/* Multi-VFO Section (Pro) */}
-      {isPro && (
+      {/* Demodulator Section (Level 2+) */}
+      {showDemod && (
         <section className="p-3">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
-              Multi-VFO ({state.vfos.length})
+            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {t.controlDock.demodTitle} · {activeVfo?.name}
+            </h3>
+            <span className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
+              {((state.centerFreqHz + (activeVfo?.offsetHz ?? 0)) / 1e6).toFixed(4)} MHz
+            </span>
+          </div>
+
+          <div className="grid grid-cols-4 gap-1">
+            {MODES.map((m) => {
+              const active = activeVfo?.mode === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => onSetDemodMode(m)}
+                  className={`h-7 rounded border text-[11px] font-semibold transition ${
+                    active
+                      ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                  }`}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-3 space-y-1">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-[var(--ink-secondary)]">{t.controlDock.filterWidth}</span>
+              <span className="font-mono-tabular text-[var(--ink-primary)]">
+                {activeVfo.bandwidthHz >= 1000
+                  ? `${(activeVfo.bandwidthHz / 1000).toFixed(1)} kHz`
+                  : `${activeVfo.bandwidthHz} Hz`}
+              </span>
+            </div>
+            <input
+              type="range"
+              min={300}
+              max={activeVfo.mode === 'WFM' ? 250000 : activeVfo.mode === 'RAW' ? 2400000 : 32000}
+              step={activeVfo.mode === 'WFM' ? 5000 : 250}
+              value={activeVfo.bandwidthHz}
+              onChange={(e) => onSetBandwidth(parseInt(e.target.value, 10))}
+              className="w-full"
+            />
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-[var(--ink-secondary)]">{t.controlDock.tuningStep}</span>
+            <select
+              value={state.stepHz}
+              onChange={(e) => onSetStep(parseInt(e.target.value, 10))}
+              className="h-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-1.5 text-[11px] text-[var(--ink-primary)] outline-none"
+            >
+              {STEPS.map((s) => (
+                <option key={s.hz} value={s.hz}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mt-3 space-y-1 border-t border-[var(--border-subtle)] pt-2.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <label className="flex cursor-pointer items-center gap-1.5 text-[var(--ink-primary)]">
+                <input
+                  type="checkbox"
+                  checked={activeVfo.squelchEnabled}
+                  onChange={(e) => onSetSquelch(e.target.checked, activeVfo.squelchDb)}
+                />
+                {t.controlDock.squelch}
+              </label>
+              <span className="font-mono-tabular text-[var(--ink-secondary)]">
+                {activeVfo.squelchDb} dBFS
+              </span>
+            </div>
+            <input
+              type="range"
+              min={-120}
+              max={-20}
+              step={1}
+              value={activeVfo.squelchDb}
+              onChange={(e) => onSetSquelch(activeVfo.squelchEnabled, parseInt(e.target.value, 10))}
+              className="w-full"
+            />
+          </div>
+
+          {showPro && (
+            <div className="mt-2.5 space-y-2 border-t border-[var(--border-subtle)] pt-2.5 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--ink-secondary)]">{t.controlDock.deemphasis}</span>
+                <div className="flex gap-1">
+                  {([0, 50, 75] as const).map((us) => (
+                    <button
+                      key={us}
+                      type="button"
+                      onClick={() => onSetDeemphasis(us)}
+                      className={`rounded border px-2 py-0.5 text-[10px] font-medium ${
+                        activeVfo.deemphasisUs === us
+                          ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)]'
+                      }`}
+                    >
+                      {us === 0 ? t.controlDock.deemphasisOff : `${us} µs`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex cursor-pointer items-center justify-between text-[var(--ink-primary)]">
+                <span>{t.controlDock.ifNotch}</span>
+                <input type="checkbox" checked={activeVfo.notchEnabled} onChange={onToggleNotch} />
+              </label>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Multi-VFO Section (Level 6 / Pro) */}
+      {showPro && (
+        <section className="p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {t.controlDock.multiVfo} ({state.vfos.length})
             </h3>
             <button
               type="button"
               onClick={onAddVfo}
-              className="flex items-center gap-1 rounded border border-[#23262F] bg-[#171920] px-2 py-0.5 text-[10px] font-medium text-[#CBD2DC] hover:bg-[#20232C] hover:text-white"
+              className="flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
             >
               <Plus className="h-3 w-3" />
-              Añadir
+              {t.controlDock.addVfo}
             </button>
           </div>
 
@@ -213,8 +330,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   key={v.id}
                   className={`flex items-center justify-between rounded border px-2 py-1 text-[11px] transition ${
                     selected
-                      ? 'border-[#3B9EFF]/45 bg-[#191D26] text-[#F1F3F5]'
-                      : 'border-[#23262F] bg-[#14161D] text-[#8C93A0]'
+                      ? 'border-[var(--active-bg)] bg-[var(--bg-well)] text-[var(--ink-primary)] font-medium'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)]'
                   }`}
                 >
                   <button
@@ -223,8 +340,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     className="flex flex-1 items-center gap-2 text-left"
                   >
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: v.color }} />
-                    <span className="font-medium">{v.name}</span>
-                    <span className="font-mono-tabular text-[10px] text-[#7B8393]">
+                    <span>{v.name}</span>
+                    <span className="font-mono-tabular text-[10px] text-[var(--ink-muted)]">
                       {((state.centerFreqHz + v.offsetHz) / 1e6).toFixed(3)} · {v.mode}
                     </span>
                   </button>
@@ -232,8 +349,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                     <button
                       type="button"
                       onClick={() => onRemoveVfo(v.id)}
-                      className="rounded p-0.5 text-[#5E6472] hover:text-rose-400"
-                      title="Eliminar VFO"
+                      className="rounded p-0.5 text-[var(--ink-muted)] hover:text-[var(--danger-fg)]"
+                      title={t.controlDock.removeVfoTitle}
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -245,188 +362,234 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         </section>
       )}
 
-      {/* RF Front-end & Display Section */}
-      <section className="p-3">
-        <h3 className="mb-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
-          Receptor RF & Espectro
-        </h3>
-
-        <div className="space-y-2.5 text-[11px]">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#969CA8]">Ganancia LNA</span>
-              <span
-                className={`font-mono-tabular ${
-                  state.clipping ? 'font-semibold text-rose-400' : 'text-[#E2E8F0]'
-                }`}
-              >
-                {state.rfGainDb} dB {state.clipping ? '· CLIP' : ''}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={50}
-              step={1}
-              value={state.rfGainDb}
-              onChange={(e) => onSetGain(parseInt(e.target.value, 10))}
-              className="mt-1 w-full"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <label className="flex cursor-pointer items-center gap-1.5 rounded border border-[#23262F] bg-[#171920] px-2 py-1 text-[#CBD2DC]">
-              <input type="checkbox" checked={state.agcEnabled} onChange={onToggleAgc} />
-              <span>AGC</span>
-            </label>
-            <label className="flex cursor-pointer items-center gap-1.5 rounded border border-[#23262F] bg-[#171920] px-2 py-1 text-[#CBD2DC]">
-              <input type="checkbox" checked={state.fmNotchEnabled} onChange={onToggleFmNotch} />
-              <span>FM Notch</span>
-            </label>
-          </div>
-
-          {isPro && (
-            <>
-              <div className="flex items-center justify-between">
-                <span className="text-[#969CA8]">Sample Rate</span>
-                <select
-                  value={state.sampleRateHz}
-                  onChange={(e) => onSetSampleRate(parseInt(e.target.value, 10))}
-                  className="h-6 rounded border border-[#23262F] bg-[#171920] px-1.5 text-[11px] text-[#E2E8F0]"
-                >
-                  <option value={1024000}>1.024 MS/s</option>
-                  <option value={2048000}>2.048 MS/s</option>
-                  <option value={2400000}>2.400 MS/s</option>
-                  <option value={4000000}>4.000 MS/s</option>
-                  <option value={8000000}>8.000 MS/s</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-[#969CA8]">FFT Size</span>
-                <select
-                  value={state.fftSize}
-                  onChange={(e) => onSetFftSize(parseInt(e.target.value, 10))}
-                  className="h-6 rounded border border-[#23262F] bg-[#171920] px-1.5 text-[11px] text-[#E2E8F0]"
-                >
-                  <option value={8192}>8 192</option>
-                  <option value={32768}>32 768</option>
-                  <option value={65536}>65 536</option>
-                  <option value={131072}>131 072</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-[10px] text-[#8C93A0]">Piso {state.fftMinDb} dB</span>
-                  <input
-                    type="range"
-                    min={-150}
-                    max={-40}
-                    step={5}
-                    value={state.fftMinDb}
-                    onChange={(e) => onSetFftRange(parseInt(e.target.value, 10), state.fftMaxDb)}
-                    className="mt-1 w-full"
-                  />
-                </div>
-                <div>
-                  <span className="text-[10px] text-[#8C93A0]">Techo {state.fftMaxDb} dB</span>
-                  <input
-                    type="range"
-                    min={-50}
-                    max={10}
-                    step={5}
-                    value={state.fftMaxDb}
-                    onChange={(e) => onSetFftRange(state.fftMinDb, parseInt(e.target.value, 10))}
-                    className="mt-1 w-full"
-                  />
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-
-      {/* IQ Recorder (Pro) */}
-      {isPro && (
+      {/* RF Front-end & Display Section (Level 3+) */}
+      {showRf && (
         <section className="p-3">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
-              <Disc className={`h-3 w-3 ${state.recording ? 'text-rose-400 animate-spin' : ''}`} />
-              Grabador IQ
-            </h3>
-            <button
-              type="button"
-              onClick={onToggleRecord}
-              className={`rounded border px-2 py-0.5 text-[11px] font-medium transition ${
-                state.recording
-                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-300'
-                  : 'border-[#23262F] bg-[#171920] text-[#CBD2DC] hover:bg-[#20232C]'
-              }`}
-            >
-              {state.recording ? `Parar (${state.recordingSeconds}s)` : 'Grabar IQ'}
-            </button>
+          <h3 className="mb-2.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            {t.controlDock.rfTitle}
+          </h3>
+
+          <div className="space-y-2.5 text-[11px]">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--ink-secondary)]">{t.controlDock.lnaGain}</span>
+                <span
+                  className={`font-mono-tabular ${
+                    state.clipping ? 'font-semibold text-[var(--danger-fg)]' : 'text-[var(--ink-primary)]'
+                  }`}
+                >
+                  {state.rfGainDb} dB {state.clipping ? '· CLIP' : ''}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={50}
+                step={1}
+                value={state.rfGainDb}
+                onChange={(e) => onSetGain(parseInt(e.target.value, 10))}
+                className="mt-1 w-full"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <label className="flex cursor-pointer items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2 py-1 text-[var(--ink-primary)]">
+                <input type="checkbox" checked={state.agcEnabled} onChange={onToggleAgc} />
+                <span>{t.controlDock.agc}</span>
+              </label>
+              <label className="flex cursor-pointer items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2 py-1 text-[var(--ink-primary)]">
+                <input type="checkbox" checked={state.fmNotchEnabled} onChange={onToggleFmNotch} />
+                <span>{t.controlDock.fmNotch}</span>
+              </label>
+            </div>
+
+            {showPro && (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--ink-secondary)]">{t.controlDock.sampleRate}</span>
+                  <select
+                    value={state.sampleRateHz}
+                    onChange={(e) => onSetSampleRate(parseInt(e.target.value, 10))}
+                    className="h-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-1.5 text-[11px] text-[var(--ink-primary)]"
+                  >
+                    <option value={1024000}>1.024 MS/s</option>
+                    <option value={2048000}>2.048 MS/s</option>
+                    <option value={2400000}>2.400 MS/s</option>
+                    <option value={4000000}>4.000 MS/s</option>
+                    <option value={8000000}>8.000 MS/s</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-[var(--ink-secondary)]">{t.controlDock.fftSize}</span>
+                  <select
+                    value={state.fftSize}
+                    onChange={(e) => onSetFftSize(parseInt(e.target.value, 10))}
+                    className="h-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-1.5 text-[11px] text-[var(--ink-primary)]"
+                  >
+                    <option value={8192}>8 192</option>
+                    <option value={32768}>32 768</option>
+                    <option value={65536}>65 536</option>
+                    <option value={131072}>131 072</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-[10px] text-[var(--ink-muted)]">
+                      {t.controlDock.floor} {state.fftMinDb} dB
+                    </span>
+                    <input
+                      type="range"
+                      min={-150}
+                      max={-40}
+                      step={5}
+                      value={state.fftMinDb}
+                      onChange={(e) => onSetFftRange(parseInt(e.target.value, 10), state.fftMaxDb)}
+                      className="mt-1 w-full"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-[var(--ink-muted)]">
+                      {t.controlDock.ceiling} {state.fftMaxDb} dB
+                    </span>
+                    <input
+                      type="range"
+                      min={-50}
+                      max={10}
+                      step={5}
+                      value={state.fftMaxDb}
+                      onChange={(e) => onSetFftRange(state.fftMinDb, parseInt(e.target.value, 10))}
+                      className="mt-1 w-full"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
-          {state.lastRecordingSummary && (
-            <p className="mt-1.5 text-[10px] text-emerald-400">{state.lastRecordingSummary}</p>
-          )}
         </section>
       )}
 
-      {/* SDR++ C++ Bridge Section */}
-      <section className="p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[#6E7685]">
-            SDR++ Bridge
-          </h3>
-          <span className="font-mono-tabular text-[10px] text-[#5E6472]">{state.bridgeStatus}</span>
-        </div>
+      {/* Pro Inspection, IQ Recorder & Bridge (Level 6 / Pro) */}
+      {showPro && (
+        <>
+          <section className="p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                {t.controlDock.dspXray}
+              </h3>
+              <button
+                type="button"
+                onClick={onToggleDspXray}
+                className={`flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium transition ${
+                  showDspXray
+                    ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <Activity className="h-3 w-3" />
+                <span>{showDspXray ? t.controlDock.dspHide : t.controlDock.dspShow}</span>
+              </button>
+            </div>
 
-        <div className="flex gap-1.5">
-          <input
-            value={state.bridgeUrl}
-            onChange={(e) => onSetBridgeUrl(e.target.value)}
-            placeholder="ws://127.0.0.1:5259"
-            className="font-mono-tabular h-7 min-w-0 flex-1 rounded border border-[#23262F] bg-[#090A0D] px-2 text-[11px] text-[#E2E8F0] outline-none focus:border-[#3B9EFF]"
-          />
-          {state.bridgeStatus === 'connected' ? (
-            <button
-              type="button"
-              onClick={onDisconnectBridge}
-              className="h-7 rounded border border-rose-500/40 bg-rose-500/15 px-2.5 text-[11px] font-medium text-rose-300"
-            >
-              Off
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onConnectBridge}
-              className="h-7 rounded border border-[#23262F] bg-[#171920] px-2.5 text-[11px] font-medium text-[#CBD2DC] hover:bg-[#20232C] hover:text-white"
-            >
-              Conectar
-            </button>
-          )}
-        </div>
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                <Disc className={`h-3 w-3 ${state.recording ? 'text-[var(--accent)] animate-spin' : ''}`} />
+                {t.controlDock.iqRecorder}
+              </h3>
+              <button
+                type="button"
+                onClick={onToggleRecord}
+                className={`rounded border px-2 py-0.5 text-[11px] font-medium transition ${
+                  state.recording
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                {state.recording ? `${t.controlDock.stopRecord} (${state.recordingSeconds}s)` : t.controlDock.recordIq}
+              </button>
+            </div>
+            {state.lastRecordingSummary && (
+              <p className="text-[10px] text-[var(--success-fg)]">{state.lastRecordingSummary}</p>
+            )}
+          </section>
 
-        {state.bridgeError && <p className="mt-1.5 text-[10px] text-rose-400">{state.bridgeError}</p>}
+          <section className="p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                {t.controlDock.bridgeTitle}
+              </h3>
+              <span className="font-mono-tabular text-[10px] text-[var(--ink-muted)]">
+                {state.bridgeStatus}
+              </span>
+            </div>
 
-        {state.bridgeSources.length > 0 && (
-          <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-[#969CA8]">Fuente</span>
-            <select
-              value={state.selectedSource}
-              onChange={(e) => onSelectSource(e.target.value)}
-              className="h-6 rounded border border-[#23262F] bg-[#171920] px-1.5 text-[11px] text-[#E2E8F0]"
-            >
-              {state.bridgeSources.map((src) => (
-                <option key={src} value={src}>
-                  {src}
-                </option>
-              ))}
-            </select>
+            <div className="flex gap-1.5">
+              <input
+                value={state.bridgeUrl}
+                onChange={(e) => onSetBridgeUrl(e.target.value)}
+                placeholder="ws://127.0.0.1:5259"
+                className="font-mono-tabular h-7 min-w-0 flex-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-well)] px-2 text-[11px] text-[var(--ink-primary)] outline-none focus:border-[var(--accent)]"
+              />
+              {state.bridgeStatus === 'connected' ? (
+                <button
+                  type="button"
+                  onClick={onDisconnectBridge}
+                  className="h-7 rounded border border-[var(--danger-fg)]/40 bg-[var(--danger-bg)] px-2.5 text-[11px] font-medium text-[var(--danger-fg)]"
+                >
+                  {t.controlDock.disconnect}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onConnectBridge}
+                  className="h-7 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+                >
+                  {t.controlDock.connect}
+                </button>
+              )}
+            </div>
+
+            {state.bridgeError && (
+              <p className="mt-1.5 text-[10px] text-[var(--danger-fg)]">{state.bridgeError}</p>
+            )}
+
+            {state.bridgeSources.length > 0 && (
+              <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                <span className="text-[var(--ink-secondary)]">{t.controlDock.source}</span>
+                <select
+                  value={state.selectedSource}
+                  onChange={(e) => onSelectSource(e.target.value)}
+                  className="h-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-1.5 text-[11px] text-[var(--ink-primary)]"
+                >
+                  {state.bridgeSources.map((src) => (
+                    <option key={src} value={src}>
+                      {src}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </section>
+        </>
+      )}
+
+      {/* Progressive Course Unlock Footer Hint */}
+      {experienceMode === 'course' && !showPro && (
+        <section className="mt-auto p-3 bg-[var(--bg-chassis)]">
+          <div className="flex items-start gap-2 text-[11px] text-[var(--ink-secondary)]">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" />
+            <p className="leading-relaxed">{lockedHint}</p>
           </div>
-        )}
-      </section>
+          <button
+            type="button"
+            onClick={onSwitchToPro}
+            className="mt-2 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] py-1 text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+          >
+            {t.controlDock.unlockAllPro}
+          </button>
+        </section>
+      )}
     </aside>
   );
 };

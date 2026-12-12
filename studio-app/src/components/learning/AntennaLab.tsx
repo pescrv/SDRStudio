@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Activity, Check } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nContext';
 import {
   ANTENNA_CATALOG,
   COAX_CATALOG,
@@ -21,7 +22,6 @@ import type {
 } from '@/rf/types';
 import type { StudioState } from '@/engine/types';
 import { DspXrayPanel } from './DspXrayPanel';
-import { RadioQuests } from './RadioQuests';
 
 interface AntennaLabProps {
   state: StudioState;
@@ -43,15 +43,7 @@ interface AntennaLabProps {
   onSetCoax: (coaxId: CoaxId, lengthM: number) => void;
 }
 
-type BenchTopic = 'wavelength' | 'polarization' | 'catalog' | 'dsp' | 'quests';
-
-const TOPICS: Array<{ id: BenchTopic; label: string }> = [
-  { id: 'wavelength', label: 'Longitud de Onda (λ)' },
-  { id: 'polarization', label: 'Polarización y Ubicación' },
-  { id: 'catalog', label: 'Catálogo de Antenas (9)' },
-  { id: 'dsp', label: 'Pipeline DSP' },
-  { id: 'quests', label: 'Misiones Prácticas' },
-];
+type BenchTopic = 'wavelength' | 'polarization' | 'catalog' | 'dsp';
 
 const DEMO_FREQS = [
   { label: '7.100 MHz (40m)', hz: 7_100_000 },
@@ -62,13 +54,16 @@ const DEMO_FREQS = [
   { label: '1090 MHz (ADS-B)', hz: 1_090_000_000 },
 ];
 
-const RadiationPatternSvg: React.FC<{ type: AntennaDef['patternType']; active: boolean }> = ({ type, active }) => {
-  const stroke = active ? '#3B9EFF' : '#6E7685';
-  const fill = active ? 'rgba(59,158,255,0.16)' : 'rgba(148,163,184,0.08)';
+const RadiationPatternSvg: React.FC<{ type: AntennaDef['patternType']; active: boolean }> = ({
+  type,
+  active,
+}) => {
+  const stroke = active ? 'var(--accent)' : 'var(--ink-muted)';
+  const fill = active ? 'var(--accent-soft)' : 'var(--bg-well)';
   return (
     <svg viewBox="0 0 80 60" className="h-11 w-14 shrink-0">
-      <line x1="40" y1="4" x2="40" y2="56" stroke="rgba(148,163,184,0.18)" strokeDasharray="2 2" />
-      <line x1="6" y1="30" x2="74" y2="30" stroke="rgba(148,163,184,0.18)" strokeDasharray="2 2" />
+      <line x1="40" y1="4" x2="40" y2="56" stroke="var(--border-subtle)" strokeDasharray="2 2" />
+      <line x1="6" y1="30" x2="74" y2="30" stroke="var(--border-subtle)" strokeDasharray="2 2" />
       {type === 'omni-donut' && (
         <>
           <ellipse cx="24" cy="30" rx="14" ry="15" fill={fill} stroke={stroke} strokeWidth="1.4" />
@@ -83,15 +78,30 @@ const RadiationPatternSvg: React.FC<{ type: AntennaDef['patternType']; active: b
       )}
       {type === 'directional-beam' && (
         <>
-          <path d="M 38 30 C 48 12, 74 16, 74 30 C 74 44, 48 48, 38 30 Z" fill={fill} stroke={stroke} strokeWidth="1.4" />
+          <path
+            d="M 38 30 C 48 12, 74 16, 74 30 C 74 44, 48 48, 38 30 Z"
+            fill={fill}
+            stroke={stroke}
+            strokeWidth="1.4"
+          />
           <ellipse cx="30" cy="30" rx="6" ry="5" fill={fill} stroke={stroke} strokeWidth="1" />
         </>
       )}
       {type === 'hemispherical-rhcp' && (
-        <path d="M 10 38 C 10 10, 70 10, 70 38 C 60 44, 20 44, 10 38 Z" fill={fill} stroke={stroke} strokeWidth="1.4" />
+        <path
+          d="M 10 38 C 10 10, 70 10, 70 38 C 60 44, 20 44, 10 38 Z"
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.4"
+        />
       )}
       {type === 'wideband-cone' && (
-        <path d="M 12 24 C 18 14, 62 14, 68 24 C 66 38, 52 44, 40 34 C 28 44, 14 38, 12 24 Z" fill={fill} stroke={stroke} strokeWidth="1.4" />
+        <path
+          d="M 12 24 C 18 14, 62 14, 68 24 C 66 38, 52 44, 40 34 C 28 44, 14 38, 12 24 Z"
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.4"
+        />
       )}
       {type === 'high-gain-horizon' && (
         <>
@@ -122,7 +132,8 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
   onSetHeight,
   onSetCoax,
 }) => {
-  const [topic, setTopic] = useState<BenchTopic>('wavelength');
+  const { locale, t } = useI18n();
+  const [topic, setTopic] = useState<BenchTopic>('polarization');
   const [tiltDeg, setTiltDeg] = useState(0);
 
   const dims = useMemo(() => calcAntennaDimensions(frequencyHz), [frequencyHz]);
@@ -148,31 +159,54 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
     [antennaHeightM, antennaId, coaxId, coaxLengthM, frequencyHz, locationId, rxPolarization, txPol]
   );
 
-  const currentTopicLabel = TOPICS.find((t) => t.id === topic)?.label ?? '';
+  const humanScaleText = useMemo(() => {
+    const q = dims.quarterWaveMonopoleM;
+    if (q >= 15) return t.antennaLab.humanComparisons.huge(q.toFixed(1));
+    if (q >= 2.0) return t.antennaLab.humanComparisons.mast(q.toFixed(2));
+    if (q >= 0.45) return t.antennaLab.humanComparisons.arm((q * 100).toFixed(1));
+    if (q >= 0.12) return t.antennaLab.humanComparisons.pencil((q * 100).toFixed(1));
+    return t.antennaLab.humanComparisons.finger((q * 100).toFixed(1));
+  }, [dims.quarterWaveMonopoleM, t]);
+
+  const verdictText =
+    sysEval.score >= 82
+      ? t.antennaLab.verdictOptimal
+      : sysEval.score >= 55
+        ? t.antennaLab.verdictGood
+        : t.antennaLab.verdictPoor;
+
+  const topics: Array<{ id: BenchTopic; label: string }> = [
+    { id: 'wavelength', label: t.antennaLab.topics.wavelength },
+    { id: 'polarization', label: t.antennaLab.topics.polarization },
+    { id: 'catalog', label: t.antennaLab.topics.catalog },
+    { id: 'dsp', label: t.antennaLab.topics.dsp },
+  ];
+
+  const currentTopicLabel = topics.find((x) => x.id === topic)?.label ?? '';
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden bg-[#090A0D]">
-      {/* Left 212px Topic & Live Summary Rail */}
-      <aside className="flex w-52 shrink-0 flex-col justify-between border-r border-[#23262F] bg-[#111216] p-2.5 overflow-y-auto">
+    <div className="flex flex-1 min-h-0 overflow-hidden bg-[var(--bg-chassis)]">
+      {/* Left Topic & Live Physics Rail */}
+      <aside className="flex w-52 shrink-0 flex-col justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2.5 overflow-y-auto">
         <div>
-          <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-[#5E6472]">
-            Laboratorio RF
+          <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            {t.antennaLab.railTitle}
           </div>
           <nav className="space-y-0.5">
-            {TOPICS.map((t) => {
-              const active = topic === t.id;
+            {topics.map((tp) => {
+              const active = topic === tp.id;
               return (
                 <button
-                  key={t.id}
+                  key={tp.id}
                   type="button"
-                  onClick={() => setTopic(t.id)}
+                  onClick={() => setTopic(tp.id)}
                   className={`flex w-full items-center rounded px-2 py-1.5 text-left text-xs transition ${
                     active
-                      ? 'bg-[#20232C] font-medium text-[#F1F3F5] border-l-2 border-[#3B9EFF]'
-                      : 'text-[#969CA8] hover:bg-[#171920] hover:text-[#E2E8F0] border-l-2 border-transparent'
+                      ? 'bg-[var(--bg-well)] font-semibold text-[var(--ink-primary)] border-l-2 border-[var(--accent)]'
+                      : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-chassis)] hover:text-[var(--ink-primary)] border-l-2 border-transparent'
                   }`}
                 >
-                  {t.label}
+                  {tp.label}
                 </button>
               );
             })}
@@ -180,36 +214,44 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
         </div>
 
         {/* Clean Live Physics Summary */}
-        <div className="mt-4 divide-y divide-[#23262F] rounded border border-[#23262F] bg-[#0D0E12] text-[11px]">
+        <div className="mt-4 divide-y divide-[var(--border-subtle)] rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[11px]">
           <div className="flex items-center justify-between px-2.5 py-1.5">
-            <span className="text-[#6E7685]">Enlace</span>
-            <span className="font-mono-tabular font-semibold text-[#F1F3F5]">{sysEval.score}/100</span>
+            <span className="text-[var(--ink-muted)]">{t.antennaLab.metrics.linkScore}</span>
+            <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
+              {sysEval.score}/100
+            </span>
           </div>
           <div className="flex items-center justify-between px-2.5 py-1.5">
-            <span className="text-[#6E7685]">Balance neto</span>
-            <span className="font-mono-tabular text-[#7CC4FF]">
+            <span className="text-[var(--ink-muted)]">{t.antennaLab.metrics.netBalance}</span>
+            <span className="font-mono-tabular font-medium text-[var(--accent)]">
               {sysEval.netSnrDeltaDb >= 0 ? '+' : ''}
               {sysEval.netSnrDeltaDb} dB
             </span>
           </div>
           <div className="flex items-center justify-between px-2.5 py-1.5">
-            <span className="text-[#6E7685]">Horizonte</span>
-            <span className="font-mono-tabular text-[#CBD2DC]">{sysEval.horizonOwnKm} km</span>
+            <span className="text-[var(--ink-muted)]">{t.antennaLab.metrics.horizon}</span>
+            <span className="font-mono-tabular text-[var(--ink-primary)]">
+              {sysEval.horizonOwnKm} km
+            </span>
           </div>
           <div className="flex items-center justify-between px-2.5 py-1.5">
-            <span className="text-[#6E7685]">λ actual</span>
-            <span className="font-mono-tabular text-[#CBD2DC]">{formatLengthMeters(dims.wavelengthM)}</span>
+            <span className="text-[var(--ink-muted)]">{t.antennaLab.metrics.currentLambda}</span>
+            <span className="font-mono-tabular text-[var(--ink-primary)]">
+              {formatLengthMeters(dims.wavelengthM)}
+            </span>
           </div>
         </div>
       </aside>
 
-      {/* Main Bench Area */}
+      {/* Main Engineering Bench Area */}
       <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
         {/* 40px Subheader */}
-        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#23262F] bg-[#111216] px-4">
+        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <h2 className="truncate text-xs font-semibold text-[#F1F3F5]">{currentTopicLabel}</h2>
-            <span className="font-mono-tabular text-[11px] text-[#7B8393]">
+            <h2 className="truncate text-xs font-semibold text-[var(--ink-primary)]">
+              {currentTopicLabel}
+            </h2>
+            <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
               {(frequencyHz / 1e6).toFixed(3)} MHz · λ = {formatLengthMeters(dims.wavelengthM)}
             </span>
           </div>
@@ -219,12 +261,12 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
             onClick={onToggleSpectrumStrip}
             className={`flex h-7 items-center gap-1 rounded border px-2.5 text-[11px] font-medium transition ${
               showSpectrumStrip
-                ? 'border-[#3B9EFF]/50 bg-[#3B9EFF]/15 text-[#7CC4FF]'
-                : 'border-[#23262F] bg-[#171920] text-[#969CA8] hover:text-white'
+                ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
             <Activity className="h-3 w-3" />
-            <span>Espectro</span>
+            <span>{t.antennaLab.spectrumBtn}</span>
           </button>
         </div>
 
@@ -233,60 +275,77 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
           {topic === 'wavelength' && (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-1.5">
-                {DEMO_FREQS.map((df) => (
-                  <button
-                    key={df.hz}
-                    type="button"
-                    onClick={() => onTuneFreq(df.hz)}
-                    className={`h-7 rounded border px-2.5 text-xs font-medium transition ${
-                      Math.abs(frequencyHz - df.hz) < 10_000
-                        ? 'border-[#3B9EFF]/60 bg-[#3B9EFF]/15 text-[#7CC4FF]'
-                        : 'border-[#23262F] bg-[#111216] text-[#969CA8] hover:text-white'
-                    }`}
-                  >
-                    {df.label}
-                  </button>
-                ))}
+                {DEMO_FREQS.map((df) => {
+                  const active = Math.abs(frequencyHz - df.hz) < 10_000;
+                  return (
+                    <button
+                      key={df.hz}
+                      type="button"
+                      onClick={() => onTuneFreq(df.hz)}
+                      className={`h-7 rounded border px-2.5 text-xs font-medium transition ${
+                        active
+                          ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                      }`}
+                    >
+                      {df.label}
+                    </button>
+                  );
+                })}
               </div>
 
-              <div className="grid divide-y sm:grid-cols-2 lg:grid-cols-4 sm:divide-y-0 sm:divide-x divide-[#23262F] rounded-lg border border-[#23262F] bg-[#111216]">
+              <div className="grid divide-y sm:grid-cols-2 lg:grid-cols-4 sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)] rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)]">
                 <div className="p-4">
-                  <div className="text-[11px] text-[#8C93A0]">Longitud de onda (λ = c / f)</div>
-                  <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#F1F3F5]">
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {t.antennaLab.lambdaTitle}
+                  </div>
+                  <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[var(--ink-primary)]">
                     {formatLengthMeters(dims.wavelengthM)}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#5E6472]">c = 299.792.458 m/s</div>
+                  <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                    c = {locale === 'en' ? '299,792,458' : '299.792.458'} m/s
+                  </div>
                 </div>
                 <div className="p-4">
-                  <div className="text-[11px] text-[#8C93A0]">Monopolo Vertical λ/4</div>
-                  <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#7CC4FF]">
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {t.antennaLab.monopoleTitle}
+                  </div>
+                  <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[var(--accent)]">
                     {formatLengthMeters(dims.quarterWaveMonopoleM)}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#5E6472]">Factor de velocidad 0.95</div>
+                  <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                    {t.antennaLab.velocityFactor}
+                  </div>
                 </div>
                 <div className="p-4">
-                  <div className="text-[11px] text-[#8C93A0]">Dipolo Resonante λ/2</div>
-                  <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[#F1F3F5]">
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {t.antennaLab.dipoleTitle}
+                  </div>
+                  <div className="font-mono-tabular mt-1.5 text-2xl font-semibold text-[var(--ink-primary)]">
                     {formatLengthMeters(dims.halfWaveDipoleM)}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#5E6472]">
-                    2 brazos de {formatLengthMeters(dims.dipoleArmM)}
+                  <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                    {t.antennaLab.twoArmsOf} {formatLengthMeters(dims.dipoleArmM)}
                   </div>
                 </div>
                 <div className="p-4">
-                  <div className="text-[11px] text-[#8C93A0]">Elementos Yagi-Uda</div>
-                  <div className="font-mono-tabular mt-1.5 text-base font-semibold text-[#F1F3F5]">
+                  <div className="text-[11px] text-[var(--ink-secondary)]">
+                    {t.antennaLab.yagiTitle}
+                  </div>
+                  <div className="font-mono-tabular mt-1.5 text-base font-semibold text-[var(--ink-primary)]">
                     R: {formatLengthMeters(dims.yagiReflectorM)}
                     <br />
                     D: {formatLengthMeters(dims.yagiDirectorM)}
                   </div>
-                  <div className="mt-1 text-[11px] text-[#5E6472]">Reflector / Director</div>
+                  <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                    {t.antennaLab.yagiSub}
+                  </div>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#23262F] bg-[#111216] p-3.5 text-xs text-[#CBD2DC]">
-                <span className="font-semibold text-[#F1F3F5]">Escala física: </span>
-                {dims.humanComparison}
+              <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3.5 text-xs text-[var(--ink-primary)]">
+                <span className="font-semibold">{t.antennaLab.physicalScale} </span>
+                <span className="text-[var(--ink-secondary)]">{humanScaleText}</span>
               </div>
             </div>
           )}
@@ -294,47 +353,94 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
           {topic === 'polarization' && (
             <div className="grid gap-4 lg:grid-cols-2">
               {/* Polarization Panel */}
-              <div className="rounded-lg border border-[#23262F] bg-[#111216] p-4 space-y-3">
+              <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 space-y-3">
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#CBD2DC]">
-                    Polarización Electromagnética
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+                    {t.antennaLab.polTitle}
                   </h3>
-                  <p className="mt-1 text-xs text-[#8C93A0]">
-                    Cruzar polarización lineal (H vs V) u circular opuesta (RHCP vs LHCP) atenúa hasta -20 dB.
-                  </p>
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">{t.antennaLab.polDesc}</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 items-center rounded border border-[#23262F] bg-[#090A0D] p-3">
-                  <svg viewBox="0 0 180 120" className="h-28 w-full">
-                    <circle cx="90" cy="60" r="46" fill="none" stroke="rgba(148,163,184,0.16)" strokeDasharray="3 3" />
+                <div className="grid grid-cols-2 gap-3 items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-3">
+                  {/* Recessed dark precision instrument reticle */}
+                  <svg
+                    viewBox="0 0 180 120"
+                    className="h-28 w-full rounded border border-[var(--scope-border)] bg-[var(--scope-bg)]"
+                  >
+                    <circle
+                      cx="90"
+                      cy="60"
+                      r="44"
+                      fill="none"
+                      stroke="rgba(161,161,170,0.22)"
+                      strokeDasharray="3 3"
+                    />
                     {txPol === 'vertical' || txPol === 'mixed' ? (
-                      <line x1="90" y1="14" x2="90" y2="106" stroke="#8C93A0" strokeWidth="2.5" strokeLinecap="round" />
+                      <line
+                        x1="90"
+                        y1="16"
+                        x2="90"
+                        y2="104"
+                        stroke="#A1A1AA"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
                     ) : txPol === 'horizontal' ? (
-                      <line x1="44" y1="60" x2="136" y2="60" stroke="#8C93A0" strokeWidth="2.5" strokeLinecap="round" />
+                      <line
+                        x1="46"
+                        y1="60"
+                        x2="134"
+                        y2="60"
+                        stroke="#A1A1AA"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
                     ) : (
-                      <circle cx="90" cy="60" r="34" fill="none" stroke="#8C93A0" strokeWidth="2" strokeDasharray="5 4" />
+                      <circle
+                        cx="90"
+                        cy="60"
+                        r="34"
+                        fill="none"
+                        stroke="#A1A1AA"
+                        strokeWidth="2"
+                        strokeDasharray="5 4"
+                      />
                     )}
 
                     {rxPolarization === 'rhcp' || rxPolarization === 'lhcp' ? (
-                      <circle cx="90" cy="60" r="24" fill="none" stroke="#3B9EFF" strokeWidth="2.5" />
+                      <circle cx="90" cy="60" r="24" fill="none" stroke="#EA580C" strokeWidth="2.5" />
                     ) : (
-                      <g transform={`rotate(${(rxPolarization === 'horizontal' ? 90 : 0) + tiltDeg} 90 60)`}>
-                        <line x1="90" y1="20" x2="90" y2="100" stroke="#3B9EFF" strokeWidth="3.5" strokeLinecap="round" />
-                        <circle cx="90" cy="60" r="4" fill="#F1F3F5" />
+                      <g
+                        transform={`rotate(${(rxPolarization === 'horizontal' ? 90 : 0) + tiltDeg} 90 60)`}
+                      >
+                        <line
+                          x1="90"
+                          y1="20"
+                          x2="90"
+                          y2="100"
+                          stroke="#EA580C"
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="90" cy="60" r="4" fill="#F2F1EC" />
                       </g>
                     )}
-                    <text x="8" y="16" fill="#8C93A0" fontSize="9">
+                    <text x="8" y="16" fill="#A1A1AA" fontSize="9">
                       TX: {txPol.toUpperCase()}
                     </text>
-                    <text x="8" y="112" fill="#3B9EFF" fontSize="9">
+                    <text x="8" y="112" fill="#FB923C" fontSize="9">
                       RX: {rxPolarization.toUpperCase()}
                     </text>
                   </svg>
 
                   <div className="space-y-2.5 text-xs">
                     <div>
-                      <div className="text-[10px] uppercase text-[#6E7685]">Señal ({activeBand?.shortLabel ?? 'Banda'})</div>
-                      <div className="font-semibold text-[#F1F3F5]">{txPol.toUpperCase()}</div>
+                      <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                        {t.antennaLab.signalPol} ({activeBand?.shortLabel ?? 'RF'})
+                      </div>
+                      <div className="font-semibold text-[var(--ink-primary)]">
+                        {txPol.toUpperCase()}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1">
@@ -345,8 +451,8 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
                           onClick={() => onSetPolarization(pol)}
                           className={`h-6 rounded border text-[10px] font-semibold uppercase transition ${
                             rxPolarization === pol
-                              ? 'border-[#3B9EFF]/60 bg-[#3B9EFF]/18 text-[#7CC4FF]'
-                              : 'border-[#23262F] bg-[#171920] text-[#8C93A0] hover:text-white'
+                              ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
                           }`}
                         >
                           {pol}
@@ -355,8 +461,8 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
                     </div>
 
                     <div>
-                      <div className="flex justify-between text-[10px] text-[#8C93A0]">
-                        <span>Inclinación</span>
+                      <div className="flex justify-between text-[10px] text-[var(--ink-secondary)]">
+                        <span>{t.antennaLab.tilt}</span>
                         <span className="font-mono-tabular">{tiltDeg}°</span>
                       </div>
                       <input
@@ -370,49 +476,61 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
                       />
                     </div>
 
-                    <div className="font-mono-tabular text-xs font-semibold text-[#F1F3F5]">
-                      Pérdida: <span className={polLossDb <= -12 ? 'text-rose-400' : 'text-[#7CC4FF]'}>{polLossDb} dB</span>
+                    <div className="font-mono-tabular text-xs font-semibold text-[var(--ink-primary)]">
+                      {t.antennaLab.mismatchLoss}{' '}
+                      <span className={polLossDb <= -12 ? 'text-[var(--danger-fg)]' : 'text-[var(--accent)]'}>
+                        {polLossDb} dB
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Location, Height, Horizon & Coax Panel */}
-              <div className="rounded-lg border border-[#23262F] bg-[#111216] p-4 space-y-3">
+              <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 space-y-3">
                 <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#CBD2DC]">
-                    Ubicación, Altura & Cable Coaxial
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-primary)]">
+                    {t.antennaLab.locTitle}
                   </h3>
-                  <p className="mt-1 text-xs text-[#8C93A0]">
-                    Horizonte radioeléctrico <code className="text-[#CBD2DC]">d ≈ 4.12·√h</code> y atenuación de muros/QRM.
-                  </p>
+                  <p className="mt-1 text-xs text-[var(--ink-secondary)]">{t.antennaLab.locDesc}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-1.5">
-                  {LOCATION_PROFILES.map((loc) => (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => onSetLocation(loc.id, loc.defaultHeightM)}
-                      className={`rounded border p-2 text-left transition ${
-                        locationId === loc.id
-                          ? 'border-[#3B9EFF]/60 bg-[#3B9EFF]/15 text-[#F1F3F5]'
-                          : 'border-[#23262F] bg-[#090A0D] text-[#8C93A0] hover:text-white'
-                      }`}
-                    >
-                      <div className="text-xs font-medium">{loc.shortName}</div>
-                      <div className="font-mono-tabular mt-0.5 text-[10px] text-[#6E7685]">
-                        Muro -{loc.wallAttenuationDb} dB · QRM +{loc.qrmNoiseDb} dB
-                      </div>
-                    </button>
-                  ))}
+                  {LOCATION_PROFILES.map((loc) => {
+                    const selected = locationId === loc.id;
+                    const locLabel = t.antennaLab.locations[loc.id] ?? loc.shortName;
+                    return (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => onSetLocation(loc.id, loc.defaultHeightM)}
+                        className={`rounded border p-2 text-left transition ${
+                          selected
+                            ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+                        }`}
+                      >
+                        <div className="text-xs font-medium">{locLabel}</div>
+                        <div
+                          className={`font-mono-tabular mt-0.5 text-[10px] ${
+                            selected ? 'opacity-80' : 'text-[var(--ink-muted)]'
+                          }`}
+                        >
+                          {t.antennaLab.wallLabel} -{loc.wallAttenuationDb} dB · {t.antennaLab.qrmLabel} +
+                          {loc.qrmNoiseDb} dB
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded border border-[#23262F] bg-[#090A0D] p-2.5">
+                  <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-2.5">
                     <div className="flex justify-between text-[11px]">
-                      <span className="text-[#8C93A0]">Altura (h)</span>
-                      <span className="font-mono-tabular font-semibold text-[#F1F3F5]">{antennaHeightM} m</span>
+                      <span className="text-[var(--ink-secondary)]">{t.antennaLab.heightLabel}</span>
+                      <span className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
+                        {antennaHeightM} m
+                      </span>
                     </div>
                     <input
                       type="range"
@@ -423,18 +541,19 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
                       onChange={(e) => onSetHeight(parseInt(e.target.value, 10))}
                       className="mt-1.5 w-full"
                     />
-                    <div className="font-mono-tabular mt-1 text-[10px] text-[#8C93A0]">
-                      Suelo {sysEval.horizonOwnKm} km · Avión {sysEval.horizonAircraftKm} km
+                    <div className="font-mono-tabular mt-1 text-[10px] text-[var(--ink-muted)]">
+                      {t.antennaLab.groundLabel} {sysEval.horizonOwnKm} km ·{' '}
+                      {t.antennaLab.aircraftLabel} {sysEval.horizonAircraftKm} km
                     </div>
                   </div>
 
-                  <div className="rounded border border-[#23262F] bg-[#090A0D] p-2.5 space-y-1.5">
+                  <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-2.5 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="text-[#8C93A0]">Coaxial</span>
+                      <span className="text-[var(--ink-secondary)]">{t.antennaLab.coaxLabel}</span>
                       <select
                         value={coaxId}
                         onChange={(e) => onSetCoax(e.target.value as CoaxId, coaxLengthM)}
-                        className="h-5 rounded border border-[#23262F] bg-[#171920] px-1 text-[10px] text-[#F1F3F5]"
+                        className="h-5 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-1 text-[10px] text-[var(--ink-primary)]"
                       >
                         {COAX_CATALOG.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -443,7 +562,7 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
                         ))}
                       </select>
                     </div>
-                    <div className="flex justify-between font-mono-tabular text-[10px] text-[#8C93A0]">
+                    <div className="flex justify-between font-mono-tabular text-[10px] text-[var(--ink-secondary)]">
                       <span>{coaxLengthM} m</span>
                       <span>-{sysEval.coaxLossDb} dB</span>
                     </div>
@@ -459,9 +578,11 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between rounded border border-[#23262F] bg-[#090A0D] px-3 py-2 text-xs">
-                  <span className="text-[#CBD2DC]">{sysEval.verdict}</span>
-                  <span className="font-mono-tabular font-semibold text-[#7CC4FF]">{sysEval.score}/100</span>
+                <div className="flex items-center justify-between rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-3 py-2 text-xs">
+                  <span className="text-[var(--ink-primary)]">{verdictText}</span>
+                  <span className="font-mono-tabular font-semibold text-[var(--accent)]">
+                    {sysEval.score}/100
+                  </span>
                 </div>
               </div>
             </div>
@@ -472,47 +593,56 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
               {ANTENNA_CATALOG.map((ant) => {
                 const selected = ant.id === antennaId;
                 const effDb = calcAntennaFreqMismatchDb(ant, frequencyHz);
-                const isRecommendedByBand = activeBand?.rfProfile.recommendedAntennas.includes(ant.id) ?? false;
+                const isRecommendedByBand =
+                  activeBand?.rfProfile.recommendedAntennas.includes(ant.id) ?? false;
+                const antCopy = t.antennaLab.antennas[ant.id];
 
                 return (
                   <button
                     key={ant.id}
                     type="button"
                     onClick={() => onSelectAntenna(ant.id, ant.nativePolarization)}
-                    className={`flex flex-col justify-between rounded-lg border p-3.5 text-left transition ${
+                    className={`flex flex-col justify-between rounded border p-3.5 text-left transition ${
                       selected
-                        ? 'border-[#3B9EFF]/70 bg-[#171B24]'
-                        : 'border-[#23262F] bg-[#111216] hover:bg-[#161820]'
+                        ? 'border-[var(--accent)] bg-[var(--bg-panel)] ring-1 ring-[var(--accent)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-panel)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-semibold text-[#F1F3F5]">{ant.shortName}</span>
-                            {selected && <Check className="h-3.5 w-3.5 text-[#3B9EFF]" />}
+                            <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                              {antCopy?.shortName ?? ant.shortName}
+                            </span>
+                            {selected && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
                             {isRecommendedByBand && (
-                              <span className="rounded bg-[#20232C] px-1.5 py-0.5 text-[9px] font-medium text-[#7CC4FF]">
-                                Ideal banda
+                              <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[9px] font-semibold text-[var(--accent-ink)]">
+                                {t.antennaLab.idealBand}
                               </span>
                             )}
                           </div>
-                          <div className="font-mono-tabular mt-0.5 text-[10px] text-[#8C93A0]">
-                            {ant.nativePolarization.toUpperCase()} · {ant.gainDbi} dBi · {effDb >= 0 ? '+' : ''}
-                            {effDb} dB aquí
+                          <div className="font-mono-tabular mt-0.5 text-[10px] text-[var(--ink-muted)]">
+                            {ant.nativePolarization.toUpperCase()} · {ant.gainDbi} dBi ·{' '}
+                            {effDb >= 0 ? '+' : ''}
+                            {effDb} dB {t.antennaLab.hereSuffix}
                           </div>
                         </div>
                         <RadiationPatternSvg type={ant.patternType} active={selected} />
                       </div>
-                      <p className="mt-2 text-[11px] leading-relaxed text-[#CBD2DC]">{ant.summary}</p>
+                      <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                        {antCopy?.summary ?? ant.summary}
+                      </p>
                     </div>
 
-                    <div className="mt-2.5 border-t border-[#23262F] pt-2 text-[10px] text-[#8C93A0] space-y-0.5">
+                    <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2 text-[10px] text-[var(--ink-muted)] space-y-0.5">
                       <div>
-                        <strong className="text-[#CBD2DC]">Uso:</strong> {ant.bestFor}
+                        <strong className="text-[var(--ink-primary)]">{t.antennaLab.bestForLabel}</strong>{' '}
+                        {antCopy?.bestFor ?? ant.bestFor}
                       </div>
                       <div>
-                        <strong className="text-[#969CA8]">Límite:</strong> {ant.limitation}
+                        <strong className="text-[var(--ink-secondary)]">{t.antennaLab.limitLabel}</strong>{' '}
+                        {antCopy?.limitation ?? ant.limitation}
                       </div>
                     </div>
                   </button>
@@ -522,8 +652,6 @@ export const AntennaLab: React.FC<AntennaLabProps> = ({
           )}
 
           {topic === 'dsp' && <DspXrayPanel state={state} />}
-
-          {topic === 'quests' && <RadioQuests state={state} onQuickJump={onTuneFreq} />}
         </div>
       </div>
     </div>

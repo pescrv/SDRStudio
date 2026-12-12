@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '@/i18n/I18nContext';
 import type { StudioState } from '@/engine/types';
 import { getAntennaById, getLocationById } from '@/rf/antennaPhysics';
 
@@ -14,68 +15,65 @@ interface StageInfo {
 }
 
 export const DspXrayPanel: React.FC<DspXrayPanelProps> = ({ state }) => {
+  const { locale, t } = useI18n();
   const [selectedStage, setSelectedStage] = useState('vfo');
   const activeVfo = state.vfos.find((v) => v.id === state.selectedVfoId) ?? state.vfos[0];
   const ant = getAntennaById(state.antennaId);
   const loc = getLocationById(state.locationId);
+  const antLabel = t.antennaLab.antennas[ant.id]?.shortName ?? ant.shortName;
+  const locLabel = t.antennaLab.locations[loc.id] ?? loc.shortName;
 
   const stages: StageInfo[] = [
     {
       id: 'antenna',
-      title: '1. Antena & Entorno',
-      metric: `${ant.shortName} · ${loc.shortName}`,
-      detail:
-        'La antena convierte la onda electromagnética en microvoltios RF. Su longitud respecto a λ, su polarización y los muros determinan la señal útil antes del coaxial.',
+      title: t.dsp.stages.antennaTitle,
+      metric: `${antLabel} · ${locLabel}`,
+      detail: t.dsp.stages.antennaDetail,
     },
     {
       id: 'frontend',
-      title: '2. Sintonizador & IQ',
+      title: t.dsp.stages.frontendTitle,
       metric: `${(state.sampleRateHz / 1e6).toFixed(2)} MS/s · LNA ${state.rfGainDb} dB`,
-      detail:
-        'El mezclador en cuadratura traslada la banda a componentes complejas I/Q para distinguir frecuencias por encima y por debajo del centro sin frecuencias imagen.',
+      detail: t.dsp.stages.frontendDetail,
     },
     {
       id: 'fft',
-      title: '3. FFTW3 & Espectro',
-      metric: `${state.fftSize.toLocaleString('es-ES')} pts · ${state.fftWindow}`,
-      detail:
-        'IQFrontEnd aplica ventana espectral y calcula la FFT en tiempo real que studio_bridge transmite por WebSocket (tramas binarias SFFT).',
+      title: t.dsp.stages.fftTitle,
+      metric: `${state.fftSize.toLocaleString(locale === 'en' ? 'en-US' : 'es-ES')} pts · ${state.fftWindow}`,
+      detail: t.dsp.stages.fftDetail,
     },
     {
       id: 'vfo',
-      title: '4. RxVFO & Filtro',
+      title: t.dsp.stages.vfoTitle,
       metric: `BW ${(activeVfo.bandwidthHz / 1000).toFixed(1)} kHz · Off ${(activeVfo.offsetHz / 1000).toFixed(1)} kHz`,
-      detail:
-        'Cada VFO selecciona un canal dentro del ancho de banda total, lo decima y aplica un filtro paso banda. Estrechar el filtro elimina ruido adyacente.',
+      detail: t.dsp.stages.vfoDetail,
     },
     {
       id: 'demod',
-      title: '5. Demodulador',
+      title: t.dsp.stages.demodTitle,
       metric: `${activeVfo.mode} · ${activeVfo.deemphasisUs} µs`,
-      detail:
-        'Recupera envolvente (AM), fase instantánea (FM/WFM), banda lateral única (USB/LSB/CW) o entrega IQ crudo (RAW) hacia decodificadores digitales.',
+      detail: t.dsp.stages.demodDetail,
     },
     {
       id: 'audio',
-      title: '6. Squelch & Audio',
-      metric: activeVfo.squelchEnabled ? `${activeVfo.squelchDb} dB` : 'Abierto',
-      detail:
-        'Compara la potencia del canal contra el umbral de Squelch para silenciar ruido entre transmisiones y entrega audio PCM estéreo.',
+      title: t.dsp.stages.audioTitle,
+      metric: activeVfo.squelchEnabled ? `${activeVfo.squelchDb} dB` : t.dsp.stages.openStatus,
+      detail: t.dsp.stages.audioDetail,
     },
   ];
 
   const current = stages.find((s) => s.id === selectedStage) ?? stages[3];
 
   return (
-    <div className="rounded-lg border border-[#23262F] bg-[#111216]">
-      <div className="flex items-center justify-between border-b border-[#23262F] px-3 py-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#969CA8]">
-          Pipeline DSP (sdrpp_core)
+    <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
+          {t.dsp.title}
         </span>
-        <span className="text-[11px] text-[#5E6472]">Selecciona una etapa para inspeccionar</span>
+        <span className="text-[11px] text-[var(--ink-muted)]">{t.dsp.subtitle}</span>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[#23262F]">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
         {stages.map((st) => {
           const active = selectedStage === st.id;
           return (
@@ -83,22 +81,34 @@ export const DspXrayPanel: React.FC<DspXrayPanelProps> = ({ state }) => {
               key={st.id}
               type="button"
               onClick={() => setSelectedStage(st.id)}
-              className={`p-2.5 text-left transition ${
-                active ? 'bg-[#1B1E27] text-[#F1F3F5]' : 'bg-[#111216] text-[#8C93A0] hover:bg-[#171920]'
+              className={`p-2 text-left transition ${
+                active
+                  ? 'bg-[var(--active-bg)] text-[var(--active-ink)]'
+                  : 'bg-[var(--bg-panel)] text-[var(--ink-secondary)] hover:bg-[var(--bg-chassis)]'
               }`}
             >
-              <div className={`text-[11px] font-medium ${active ? 'text-[#7CC4FF]' : 'text-[#CBD2DC]'}`}>
+              <div
+                className={`text-[11px] font-medium ${
+                  active ? 'text-[var(--active-ink)]' : 'text-[var(--ink-primary)]'
+                }`}
+              >
                 {st.title}
               </div>
-              <div className="font-mono-tabular mt-0.5 text-[10px] text-[#7B8393] truncate">{st.metric}</div>
+              <div
+                className={`font-mono-tabular mt-0.5 text-[10px] truncate ${
+                  active ? 'opacity-80' : 'text-[var(--ink-muted)]'
+                }`}
+              >
+                {st.metric}
+              </div>
             </button>
           );
         })}
       </div>
 
-      <div className="border-t border-[#23262F] bg-[#0D0E12] px-3 py-2.5 text-xs">
-        <span className="font-semibold text-[#F1F3F5]">{current.title}: </span>
-        <span className="text-[#969CA8]">{current.detail}</span>
+      <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-3 py-2 text-xs">
+        <span className="font-semibold text-[var(--ink-primary)]">{current.title}: </span>
+        <span className="text-[var(--ink-secondary)]">{current.detail}</span>
       </div>
     </div>
   );

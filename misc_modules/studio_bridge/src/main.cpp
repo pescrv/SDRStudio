@@ -187,7 +187,7 @@ private:
                 int rawWidth = 0;
                 float* rawFft = gui::waterfall.acquireLatestFFT(rawWidth);
                 if (rawFft != nullptr && rawWidth > 0) {
-                    int outBins = std::min(fftBins, rawWidth);
+                    int outBins = (std::min)(fftBins, rawWidth);
                     double centerFreq = gui::waterfall.getCenterFrequency();
                     double sampleRate = gui::waterfall.getBandwidth();
                     float minDb = gui::waterfall.getFFTMin();
@@ -200,7 +200,7 @@ private:
                     else {
                         for (int i = 0; i < outBins; ++i) {
                             int startIdx = (i * rawWidth) / outBins;
-                            int endIdx = std::max(startIdx + 1, ((i + 1) * rawWidth) / outBins);
+                            int endIdx = (std::max)(startIdx + 1, ((i + 1) * rawWidth) / outBins);
                             float peak = rawFft[startIdx];
                             for (int j = startIdx + 1; j < endIdx && j < rawWidth; ++j) {
                                 if (rawFft[j] > peak) peak = rawFft[j];

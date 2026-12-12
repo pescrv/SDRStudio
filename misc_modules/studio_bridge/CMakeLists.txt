@@ -13,5 +13,6 @@ target_include_directories(studio_bridge PRIVATE "../recorder/src")
 target_include_directories(studio_bridge PRIVATE "../../decoder_modules/radio/src")
 
 if (WIN32)
+    target_compile_definitions(studio_bridge PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
     target_link_libraries(studio_bridge PRIVATE ws2_32)
 endif ()

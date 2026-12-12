@@ -12,6 +12,7 @@ import {
   generatePocsagLog,
   generateVorTelemetry,
 } from '@/decoders/DecoderEngine';
+import { useI18n } from '@/i18n/I18nContext';
 import type { DecoderCategory, DecoderId, DecoderPreset } from '@/decoders/types';
 import type { StudioState } from '@/engine/types';
 
@@ -24,12 +25,7 @@ interface DecodersHubProps {
   onToggleNativeDecoder?: (instance: string, enabled: boolean) => void;
 }
 
-const CATEGORY_ORDER: Array<{ id: DecoderCategory; label: string }> = [
-  { id: 'aviation', label: 'Aviación' },
-  { id: 'digital-voice', label: 'Voz y Pagers' },
-  { id: 'amateur-digital', label: 'Radioafición' },
-  { id: 'maritime-space', label: 'Marítimo y Espacio' },
-];
+const CATEGORIES: DecoderCategory[] = ['aviation', 'digital-voice', 'amateur-digital', 'maritime-space'];
 
 export const DecodersHub: React.FC<DecodersHubProps> = ({
   state,
@@ -39,6 +35,7 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
   onSelectDecoder,
   onToggleNativeDecoder,
 }) => {
+  const { locale, t } = useI18n();
   const [pausedFeed, setPausedFeed] = useState(false);
   const [tick, setTick] = useState(0);
   const [selectedIcao, setSelectedIcao] = useState<string>('3451C8');
@@ -48,7 +45,7 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
   useEffect(() => {
     if (pausedFeed) return;
     const id = window.setInterval(() => {
-      setTick((t) => t + 1);
+      setTick((v) => v + 1);
     }, 650);
     return () => window.clearInterval(id);
   }, [pausedFeed]);
@@ -58,6 +55,7 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
     () => DECODER_CATALOG.find((d) => d.id === activeDecoderId) ?? DECODER_CATALOG[0],
     [activeDecoderId]
   );
+  const activeCopy = t.decoders.presets[activePreset.id];
 
   const adsb = useMemo(() => generateAdsbSnapshot(state, timeSec), [state, timeSec]);
   const vor = useMemo(() => generateVorTelemetry(state, timeSec), [state, timeSec]);
@@ -84,9 +82,9 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
       for (let x = 0; x < w; x++) {
         const p = (y * w + x) * 4;
         if (y > activeRows) {
-          img.data[p] = 11;
-          img.data[p + 1] = 13;
-          img.data[p + 2] = 18;
+          img.data[p] = 17;
+          img.data[p + 1] = 19;
+          img.data[p + 2] = 21;
           img.data[p + 3] = 255;
           continue;
         }
@@ -122,19 +120,20 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
   const ft8SlotSec = new Date().getUTCSeconds() % 15;
 
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden bg-[#090A0D]">
-      {/* Left 212px Protocol Rail */}
-      <aside className="w-52 shrink-0 overflow-y-auto border-r border-[#23262F] bg-[#111216] p-2.5 space-y-3.5">
-        {CATEGORY_ORDER.map((cat) => {
-          const items = DECODER_CATALOG.filter((d) => d.category === cat.id);
+    <div className="flex flex-1 min-h-0 overflow-hidden bg-[var(--bg-chassis)]">
+      {/* Left Protocol Rail */}
+      <aside className="w-52 shrink-0 overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2.5 space-y-3.5">
+        {CATEGORIES.map((cat) => {
+          const items = DECODER_CATALOG.filter((d) => d.category === cat);
           return (
-            <div key={cat.id}>
-              <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-[#5E6472]">
-                {cat.label}
+            <div key={cat}>
+              <div className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+                {t.decoders.categories[cat]}
               </div>
               <div className="space-y-0.5">
                 {items.map((dec) => {
                   const active = dec.id === activeDecoderId;
+                  const decCopy = t.decoders.presets[dec.id];
                   return (
                     <button
                       key={dec.id}
@@ -142,16 +141,18 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
                       onClick={() => onSelectDecoder(dec, false)}
                       className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-xs transition ${
                         active
-                          ? 'bg-[#20232C] text-[#F1F3F5] border-l-2 border-[#3B9EFF]'
-                          : 'text-[#969CA8] hover:bg-[#171920] hover:text-[#E2E8F0] border-l-2 border-transparent'
+                          ? 'bg-[var(--bg-well)] font-semibold text-[var(--ink-primary)] border-l-2 border-[var(--accent)]'
+                          : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-chassis)] hover:text-[var(--ink-primary)] border-l-2 border-transparent'
                       }`}
                     >
-                      <span className="truncate font-medium">{dec.shortName}</span>
+                      <span className="truncate">{decCopy?.shortName ?? dec.shortName}</span>
                       <span className="flex items-center gap-1 shrink-0">
                         {dec.cppModule && (
-                          <span className="rounded bg-[#171920] px-1 text-[9px] text-[#7B8393]">C++</span>
+                          <span className="rounded bg-[var(--bg-chassis)] px-1 text-[9px] text-[var(--ink-muted)]">
+                            C++
+                          </span>
                         )}
-                        <span className="font-mono-tabular text-[10px] text-[#6E7685]">
+                        <span className="font-mono-tabular text-[10px] text-[var(--ink-muted)]">
                           {(dec.freqHz / 1e6).toFixed(dec.freqHz < 30e6 ? 2 : 1)}
                         </span>
                       </span>
@@ -167,10 +168,12 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
       {/* Main Decoder Workspace */}
       <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
         {/* Clean 40px Subheader */}
-        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[#23262F] bg-[#111216] px-4">
+        <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4">
           <div className="flex min-w-0 items-center gap-2.5">
-            <h2 className="truncate text-xs font-semibold text-[#F1F3F5]">{activePreset.name}</h2>
-            <span className="font-mono-tabular hidden sm:inline text-[11px] text-[#7B8393]">
+            <h2 className="truncate text-xs font-semibold text-[var(--ink-primary)]">
+              {activeCopy?.name ?? activePreset.name}
+            </h2>
+            <span className="font-mono-tabular hidden sm:inline text-[11px] text-[var(--ink-muted)]">
               {(activePreset.freqHz / 1e6).toFixed(3)} MHz · {activePreset.mode} ·{' '}
               {(activePreset.bandwidthHz / 1000).toFixed(1)} kHz
             </span>
@@ -180,73 +183,89 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
             <button
               type="button"
               onClick={() => onSelectDecoder(activePreset, true)}
-              className="flex h-7 items-center gap-1 rounded border border-[#23262F] bg-[#171920] px-2.5 text-[11px] font-medium text-[#CBD2DC] hover:bg-[#20232C] hover:text-white"
+              className="flex h-7 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
             >
-              <Sliders className="h-3 w-3 text-[#3B9EFF]" />
-              <span>Optimizar antena</span>
+              <Sliders className="h-3 w-3 text-[var(--accent)]" />
+              <span>{t.decoders.optimizeAntenna}</span>
             </button>
             <button
               type="button"
               onClick={() => setPausedFeed((p) => !p)}
-              className="flex h-7 items-center gap-1 rounded border border-[#23262F] bg-[#171920] px-2.5 text-[11px] font-medium text-[#CBD2DC] hover:bg-[#20232C] hover:text-white"
+              className="flex h-7 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
             >
-              {pausedFeed ? <Play className="h-3 w-3 text-[#3B9EFF]" /> : <Pause className="h-3 w-3" />}
-              <span>{pausedFeed ? 'Reanudar' : 'Pausar'}</span>
+              {pausedFeed ? (
+                <Play className="h-3 w-3 text-[var(--accent)]" />
+              ) : (
+                <Pause className="h-3 w-3" />
+              )}
+              <span>{pausedFeed ? t.decoders.resumeFeed : t.decoders.pauseFeed}</span>
             </button>
             <button
               type="button"
               onClick={onToggleSpectrumStrip}
               className={`flex h-7 items-center gap-1 rounded border px-2.5 text-[11px] font-medium transition ${
                 showSpectrumStrip
-                  ? 'border-[#3B9EFF]/50 bg-[#3B9EFF]/15 text-[#7CC4FF]'
-                  : 'border-[#23262F] bg-[#171920] text-[#969CA8] hover:text-white'
+                  ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
               }`}
             >
               <Activity className="h-3 w-3" />
-              <span>Espectro</span>
+              <span>{t.decoders.spectrumBtn}</span>
             </button>
           </div>
         </div>
 
         {/* Scrollable Decoder Body */}
         <div className="flex-1 min-h-0 overflow-y-auto p-4">
-          <p className="mb-3 text-xs text-[#8C93A0]">
-            {activePreset.summary} <span className="text-[#5E6472]">· {activePreset.protocolNote}</span>
+          <p className="mb-3 text-xs text-[var(--ink-secondary)]">
+            {activeCopy?.summary ?? activePreset.summary}{' '}
+            <span className="text-[var(--ink-muted)]">
+              · {activeCopy?.protocolNote ?? activePreset.protocolNote}
+            </span>
           </p>
 
           {activeDecoderId === 'adsb' && (
             <div className="grid gap-4 xl:grid-cols-12">
-              {/* ADS-B Radar Scope */}
-              <div className="rounded-lg border border-[#23262F] bg-[#111216] p-3.5 xl:col-span-5">
+              {/* ADS-B Radar Scope inside Dark Hardware Bezel */}
+              <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3.5 xl:col-span-5">
                 <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#E2E8F0]">Radar Secundario 1090 MHz</span>
-                  <span className="font-mono-tabular text-[11px] text-[#3B9EFF]">
-                    {adsb.maxRangeKm} km · {adsb.aircraft.length} vuelos
+                  <span className="font-semibold text-[var(--ink-primary)]">
+                    {t.decoders.adsb.radarTitle}
+                  </span>
+                  <span className="font-mono-tabular text-[11px] font-medium text-[var(--accent)]">
+                    {adsb.maxRangeKm} km · {adsb.aircraft.length} {t.decoders.adsb.flightsSuffix}
                   </span>
                 </div>
 
                 <svg viewBox="0 0 360 360" className="mx-auto w-full max-w-[330px] select-none">
-                  <circle cx="180" cy="180" r="165" fill="#090A0D" stroke="#23262F" strokeWidth="1.2" />
+                  <circle cx="180" cy="180" r="165" fill="#111315" stroke="#26292E" strokeWidth="1.5" />
 
                   {[55, 110, 165].map((r, i) => (
                     <g key={r}>
-                      <circle cx="180" cy="180" r={r} fill="none" stroke="rgba(148,163,184,0.14)" strokeDasharray="3 3" />
-                      <text x="184" y={180 - r + 11} fill="#5E6472" fontSize="9">
+                      <circle
+                        cx="180"
+                        cy="180"
+                        r={r}
+                        fill="none"
+                        stroke="rgba(161,161,170,0.16)"
+                        strokeDasharray="3 3"
+                      />
+                      <text x="184" y={180 - r + 11} fill="#71717A" fontSize="9">
                         {(i + 1) * 100} km
                       </text>
                     </g>
                   ))}
 
-                  <line x1="180" y1="15" x2="180" y2="345" stroke="rgba(148,163,184,0.12)" />
-                  <line x1="15" y1="180" x2="345" y2="180" stroke="rgba(148,163,184,0.12)" />
+                  <line x1="180" y1="15" x2="180" y2="345" stroke="rgba(161,161,170,0.12)" />
+                  <line x1="15" y1="180" x2="345" y2="180" stroke="rgba(161,161,170,0.12)" />
 
                   <circle
                     cx="180"
                     cy="180"
                     r={(adsb.maxRangeKm / 300) * 165}
                     fill="none"
-                    stroke="#3B9EFF"
-                    strokeOpacity="0.65"
+                    stroke="#EA580C"
+                    strokeOpacity="0.7"
                     strokeWidth="1.2"
                     strokeDasharray="5 4"
                   />
@@ -261,7 +280,7 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
                         y1="180"
                         x2={sx}
                         y2={sy}
-                        stroke="rgba(59,158,255,0.45)"
+                        stroke="rgba(234,88,12,0.5)"
                         strokeWidth="1.5"
                       />
                     );
@@ -278,29 +297,29 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
                         <g transform={`translate(${x}, ${y}) rotate(${ac.headingDeg})`}>
                           <polygon
                             points="0,-6 4.5,4.5 0,2 -4.5,4.5"
-                            fill={isSel ? '#F59E0B' : '#E2E8F0'}
-                            stroke="#090A0D"
+                            fill={isSel ? '#EA580C' : '#E5E7EB'}
+                            stroke="#111315"
                             strokeWidth="1"
                           />
                         </g>
                         <text
                           x={x + 7}
                           y={y - 3}
-                          fill={isSel ? '#FCD34D' : '#CBD2DC'}
+                          fill={isSel ? '#FB923C' : '#E5E7EB'}
                           fontSize="9"
                           fontWeight="600"
                         >
                           {ac.callsign}
                         </text>
-                        <text x={x + 7} y={y + 6} fill="#6E7685" fontSize="8">
+                        <text x={x + 7} y={y + 6} fill="#71717A" fontSize="8">
                           FL{Math.round(ac.altitudeFt / 100)}
                         </text>
                       </g>
                     );
                   })}
 
-                  <circle cx="180" cy="180" r="3.5" fill="#3B9EFF" />
-                  <text x="16" y="24" fill="#6E7685" fontSize="9">
+                  <circle cx="180" cy="180" r="3.5" fill="#EA580C" />
+                  <text x="16" y="24" fill="#71717A" fontSize="9">
                     N
                   </text>
                 </svg>
@@ -309,68 +328,81 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
               {/* Flight Telemetry + Table */}
               <div className="flex flex-col gap-3 xl:col-span-7">
                 {selectedFlight && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-[#23262F] rounded-lg border border-[#23262F] bg-[#111216] text-xs">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-[var(--border-subtle)] rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-xs">
                     <div className="p-2.5">
-                      <div className="text-[10px] uppercase text-[#6E7685]">Vuelo</div>
-                      <div className="font-mono-tabular mt-0.5 font-semibold text-[#F1F3F5]">
+                      <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                        {t.decoders.adsb.flight}
+                      </div>
+                      <div className="font-mono-tabular mt-0.5 font-semibold text-[var(--ink-primary)]">
                         {selectedFlight.callsign}
                       </div>
-                      <div className="text-[11px] text-[#8C93A0]">
+                      <div className="text-[11px] text-[var(--ink-secondary)]">
                         {selectedFlight.airline} · {selectedFlight.typeCode}
                       </div>
                     </div>
                     <div className="p-2.5">
-                      <div className="text-[10px] uppercase text-[#6E7685]">Altitud</div>
-                      <div className="font-mono-tabular mt-0.5 font-semibold text-[#F1F3F5]">
-                        {selectedFlight.altitudeFt.toLocaleString('es-ES')} ft
+                      <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                        {t.decoders.adsb.altitude}
                       </div>
-                      <div className="text-[11px] text-[#8C93A0]">
-                        {selectedFlight.verticalFpm >= 0 ? `+${selectedFlight.verticalFpm}` : selectedFlight.verticalFpm} fpm
+                      <div className="font-mono-tabular mt-0.5 font-semibold text-[var(--ink-primary)]">
+                        {selectedFlight.altitudeFt.toLocaleString(locale === 'en' ? 'en-US' : 'es-ES')} ft
+                      </div>
+                      <div className="text-[11px] text-[var(--ink-secondary)]">
+                        {selectedFlight.verticalFpm >= 0
+                          ? `+${selectedFlight.verticalFpm}`
+                          : selectedFlight.verticalFpm}{' '}
+                        fpm
                       </div>
                     </div>
                     <div className="p-2.5">
-                      <div className="text-[10px] uppercase text-[#6E7685]">Velocidad</div>
-                      <div className="font-mono-tabular mt-0.5 font-semibold text-[#F1F3F5]">
+                      <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                        {t.decoders.adsb.speed}
+                      </div>
+                      <div className="font-mono-tabular mt-0.5 font-semibold text-[var(--ink-primary)]">
                         {selectedFlight.speedKt} kt · {selectedFlight.headingDeg}°
                       </div>
-                      <div className="text-[11px] text-[#8C93A0]">Sqk {selectedFlight.squawk}</div>
+                      <div className="text-[11px] text-[var(--ink-secondary)]">
+                        Sqk {selectedFlight.squawk}
+                      </div>
                     </div>
                     <div className="p-2.5">
-                      <div className="text-[10px] uppercase text-[#6E7685]">Enlace</div>
-                      <div className="font-mono-tabular mt-0.5 font-semibold text-[#3B9EFF]">
+                      <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                        {t.decoders.adsb.link}
+                      </div>
+                      <div className="font-mono-tabular mt-0.5 font-semibold text-[var(--accent)]">
                         {selectedFlight.distanceKm} km
                       </div>
-                      <div className="text-[11px] text-[#8C93A0]">{selectedFlight.rssiDb} dBFS</div>
+                      <div className="text-[11px] text-[var(--ink-secondary)]">
+                        {selectedFlight.rssiDb} dBFS
+                      </div>
                     </div>
                   </div>
                 )}
 
-                <div className="flex-1 overflow-hidden rounded-lg border border-[#23262F] bg-[#111216]">
+                <div className="flex-1 overflow-hidden rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)]">
                   <div className="max-h-[310px] overflow-y-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="sticky top-0 border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                      <thead className="sticky top-0 border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                         <tr>
-                          <th className="px-3 py-2 font-medium">Callsign</th>
-                          <th className="px-3 py-2 font-medium">Aerolínea</th>
-                          <th className="px-3 py-2 font-medium">Altitud</th>
-                          <th className="px-3 py-2 font-medium">Vel.</th>
-                          <th className="px-3 py-2 font-medium">Rumbo</th>
-                          <th className="px-3 py-2 font-medium">Dist.</th>
-                          <th className="px-3 py-2 font-medium">RSSI</th>
+                          {t.decoders.adsb.cols.map((col) => (
+                            <th key={col} className="px-3 py-2 font-medium">
+                              {col}
+                            </th>
+                          ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#23262F]/70">
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
                         {adsb.aircraft.map((ac) => (
                           <tr
                             key={ac.icao}
                             onClick={() => setSelectedIcao(ac.icao)}
                             className={`cursor-pointer transition ${
                               selectedFlight?.icao === ac.icao
-                                ? 'bg-[#1D222D] text-[#F1F3F5]'
-                                : 'text-[#CBD2DC] hover:bg-[#171920]'
+                                ? 'bg-[var(--bg-well)] text-[var(--ink-primary)] font-medium'
+                                : 'text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]'
                             }`}
                           >
-                            <td className="px-3 py-1.5 font-mono-tabular font-semibold text-[#7CC4FF]">
+                            <td className="px-3 py-1.5 font-mono-tabular font-semibold text-[var(--accent)]">
                               {ac.callsign}
                             </td>
                             <td className="px-3 py-1.5">{ac.airline}</td>
@@ -378,7 +410,9 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
                             <td className="px-3 py-1.5 font-mono-tabular">{ac.speedKt} kt</td>
                             <td className="px-3 py-1.5 font-mono-tabular">{ac.headingDeg}°</td>
                             <td className="px-3 py-1.5 font-mono-tabular">{ac.distanceKm} km</td>
-                            <td className="px-3 py-1.5 font-mono-tabular text-[#8C93A0]">{ac.rssiDb} dB</td>
+                            <td className="px-3 py-1.5 font-mono-tabular text-[var(--ink-secondary)]">
+                              {ac.rssiDb} dB
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -390,11 +424,18 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
           )}
 
           {activeDecoderId === 'vor' && (
-            <div className="grid gap-4 md:grid-cols-2 rounded-lg border border-[#23262F] bg-[#111216] p-4">
-              <div className="flex items-center justify-center rounded border border-[#23262F] bg-[#090A0D] p-4">
+            <div className="grid gap-4 md:grid-cols-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4">
+              <div className="flex items-center justify-center rounded border border-[var(--scope-border)] bg-[var(--scope-bg)] p-4">
                 <svg viewBox="0 0 220 220" className="h-52 w-52">
-                  <circle cx="110" cy="110" r="94" fill="#090A0D" stroke="#282C37" strokeWidth="1.5" />
-                  <circle cx="110" cy="110" r="65" fill="none" stroke="rgba(148,163,184,0.16)" strokeDasharray="3 3" />
+                  <circle cx="110" cy="110" r="94" fill="#111315" stroke="#26292E" strokeWidth="1.5" />
+                  <circle
+                    cx="110"
+                    cy="110"
+                    r="65"
+                    fill="none"
+                    stroke="rgba(161,161,170,0.18)"
+                    strokeDasharray="3 3"
+                  />
                   {Array.from({ length: 12 }).map((_, idx) => {
                     const a = (idx * 30 * Math.PI) / 180;
                     return (
@@ -404,103 +445,127 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
                         y1={110 - Math.cos(a) * 84}
                         x2={110 + Math.sin(a) * 94}
                         y2={110 - Math.cos(a) * 94}
-                        stroke="#6E7685"
+                        stroke="#71717A"
                         strokeWidth="1.5"
                       />
                     );
                   })}
                   <g transform={`rotate(${vor.radialDeg} 110 110)`}>
-                    <line x1="110" y1="24" x2="110" y2="196" stroke="#3B9EFF" strokeWidth="2.5" />
-                    <polygon points="110,18 104,32 116,32" fill="#3B9EFF" />
+                    <line x1="110" y1="24" x2="110" y2="196" stroke="#EA580C" strokeWidth="2.5" />
+                    <polygon points="110,18 104,32 116,32" fill="#EA580C" />
                   </g>
-                  <circle cx="110" cy="110" r="5.5" fill="#E2E8F0" />
-                  <text x="110" y="138" textAnchor="middle" fill="#E2E8F0" fontSize="11" fontWeight="600">
+                  <circle cx="110" cy="110" r="5.5" fill="#F2F1EC" />
+                  <text x="110" y="138" textAnchor="middle" fill="#F2F1EC" fontSize="11" fontWeight="600">
                     {vor.radialDeg}° {vor.toFrom}
                   </text>
                 </svg>
               </div>
               <div className="space-y-3 text-xs">
-                <div className="rounded border border-[#23262F] bg-[#090A0D] p-3">
-                  <div className="text-[10px] uppercase text-[#6E7685]">Estación VOR</div>
-                  <div className="mt-1 text-sm font-semibold text-[#F1F3F5]">
+                <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-3">
+                  <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                    {t.decoders.vor.station}
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-[var(--ink-primary)]">
                     {vor.stationId} — {vor.stationName}
                   </div>
-                  <div className="font-mono-tabular mt-1 text-[#7CC4FF]">Morse: {vor.morsePattern}</div>
+                  <div className="font-mono-tabular mt-1 text-[var(--accent)]">
+                    Morse: {vor.morsePattern}
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded border border-[#23262F] bg-[#090A0D] p-3">
-                    <div className="text-[10px] uppercase text-[#6E7685]">Fase 30 Hz</div>
-                    <div className="font-mono-tabular mt-1 text-base font-semibold text-[#F1F3F5]">
+                  <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-3">
+                    <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                      {t.decoders.vor.phaseLock}
+                    </div>
+                    <div className="font-mono-tabular mt-1 text-base font-semibold text-[var(--ink-primary)]">
                       {vor.phaseLockPct}%
                     </div>
                   </div>
-                  <div className="rounded border border-[#23262F] bg-[#090A0D] p-3">
-                    <div className="text-[10px] uppercase text-[#6E7685]">Polarización</div>
-                    <div className="font-mono-tabular mt-1 text-base font-semibold text-[#F1F3F5]">
+                  <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-3">
+                    <div className="text-[10px] uppercase text-[var(--ink-muted)]">
+                      {t.decoders.vor.polarization}
+                    </div>
+                    <div className="font-mono-tabular mt-1 text-base font-semibold text-[var(--ink-primary)]">
                       {vor.polMismatchDb} dB
                     </div>
                   </div>
                 </div>
-                <p className="text-[11px] text-[#8C93A0]">
-                  Las radioayudas VOR/ILS transmiten en polarización horizontal; alinea el dipolo en horizontal para lectura estable.
-                </p>
+                <p className="text-[11px] text-[var(--ink-secondary)]">{t.decoders.vor.note}</p>
               </div>
             </div>
           )}
 
           {activeDecoderId === 'meteor' && (
-            <div className="grid gap-4 md:grid-cols-12 rounded-lg border border-[#23262F] bg-[#111216] p-4">
-              <div className="md:col-span-5 flex flex-col items-center rounded border border-[#23262F] bg-[#090A0D] p-3">
+            <div className="grid gap-4 md:grid-cols-12 rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4">
+              <div className="md:col-span-5 flex flex-col items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-3">
                 <div className="mb-2 flex w-full items-center justify-between text-xs">
-                  <span className="font-medium text-[#E2E8F0]">Constelación OQPSK</span>
+                  <span className="font-medium text-[var(--ink-primary)]">
+                    {t.decoders.meteor.constellation}
+                  </span>
                   <span
                     className={`font-mono-tabular text-[10px] font-semibold ${
-                      meteor.viterbiLock ? 'text-emerald-400' : 'text-amber-300'
+                      meteor.viterbiLock ? 'text-[var(--success-fg)]' : 'text-[var(--warn-fg)]'
                     }`}
                   >
-                    {meteor.viterbiLock ? 'VITERBI LOCK' : 'SYNC SEARCH'}
+                    {meteor.viterbiLock ? t.decoders.meteor.lock : t.decoders.meteor.search}
                   </span>
                 </div>
 
-                <svg viewBox="-1.2 -1.2 2.4 2.4" className="h-52 w-52 rounded border border-[#23262F] bg-[#07080B]">
-                  <line x1="-1.2" y1="0" x2="1.2" y2="0" stroke="rgba(148,163,184,0.18)" strokeWidth="0.02" />
-                  <line x1="0" y1="-1.2" x2="0" y2="1.2" stroke="rgba(148,163,184,0.18)" strokeWidth="0.02" />
+                <svg
+                  viewBox="-1.2 -1.2 2.4 2.4"
+                  className="h-52 w-52 rounded border border-[var(--scope-border)] bg-[var(--scope-bg)]"
+                >
+                  <line x1="-1.2" y1="0" x2="1.2" y2="0" stroke="rgba(161,161,170,0.2)" strokeWidth="0.02" />
+                  <line x1="0" y1="-1.2" x2="0" y2="1.2" stroke="rgba(161,161,170,0.2)" strokeWidth="0.02" />
                   {meteor.points.map((pt, idx) => (
                     <circle
                       key={idx}
                       cx={pt.i}
                       cy={-pt.q}
                       r="0.042"
-                      fill={meteor.viterbiLock ? '#3B9EFF' : '#F59E0B'}
-                      fillOpacity="0.88"
+                      fill={meteor.viterbiLock ? '#EA580C' : '#FBBF24'}
+                      fillOpacity="0.9"
                     />
                   ))}
                 </svg>
 
-                <div className="mt-2 grid w-full grid-cols-3 divide-x divide-[#23262F] rounded border border-[#23262F] bg-[#111216] text-center text-[11px]">
+                <div className="mt-2 grid w-full grid-cols-3 divide-x divide-[var(--border-subtle)] rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-center text-[11px]">
                   <div className="py-1">
-                    <div className="text-[10px] text-[#6E7685]">SNR</div>
-                    <div className="font-mono-tabular font-semibold text-[#F1F3F5]">{meteor.snrDb} dB</div>
+                    <div className="text-[10px] text-[var(--ink-muted)]">SNR</div>
+                    <div className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
+                      {meteor.snrDb} dB
+                    </div>
                   </div>
                   <div className="py-1">
-                    <div className="text-[10px] text-[#6E7685]">Doppler</div>
-                    <div className="font-mono-tabular font-semibold text-[#F1F3F5]">{meteor.dopplerHz} Hz</div>
+                    <div className="text-[10px] text-[var(--ink-muted)]">Doppler</div>
+                    <div className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
+                      {meteor.dopplerHz} Hz
+                    </div>
                   </div>
                   <div className="py-1">
-                    <div className="text-[10px] text-[#6E7685]">Frames</div>
-                    <div className="font-mono-tabular font-semibold text-[#F1F3F5]">{meteor.syncFrames}</div>
+                    <div className="text-[10px] text-[var(--ink-muted)]">Frames</div>
+                    <div className="font-mono-tabular font-semibold text-[var(--ink-primary)]">
+                      {meteor.syncFrames}
+                    </div>
                   </div>
                 </div>
               </div>
 
-              <div className="md:col-span-7 flex flex-col justify-between rounded border border-[#23262F] bg-[#090A0D] p-3">
+              <div className="md:col-span-7 flex flex-col justify-between rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] p-3">
                 <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#E2E8F0]">{meteor.satellite}</span>
-                  <span className="font-mono-tabular text-[#8C93A0]">Elevación {meteor.elevationDeg}°</span>
+                  <span className="font-medium text-[var(--ink-primary)]">{meteor.satellite}</span>
+                  <span className="font-mono-tabular text-[var(--ink-secondary)]">
+                    {t.decoders.meteor.elevation} {meteor.elevationDeg}°
+                  </span>
                 </div>
-                <canvas ref={meteorCanvasRef} width={440} height={210} className="w-full rounded border border-[#23262F]" />
-                <p className="mt-2 text-[11px] text-[#8C93A0]">
-                  Con antena RHCP en exterior los 4 clústeres OQPSK convergen y la imagen LRPT se decodifica limpia.
+                <canvas
+                  ref={meteorCanvasRef}
+                  width={440}
+                  height={210}
+                  className="w-full rounded border border-[var(--scope-border)]"
+                />
+                <p className="mt-2 text-[11px] text-[var(--ink-secondary)]">
+                  {t.decoders.meteor.note}
                 </p>
               </div>
             </div>
@@ -512,30 +577,36 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
             activeDecoderId === 'ft8' ||
             activeDecoderId === 'aprs' ||
             activeDecoderId === 'ais') && (
-            <div className="rounded-lg border border-[#23262F] bg-[#111216]">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#23262F] px-3 py-2">
+            <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-panel)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
                 {activeDecoderId === 'ft8' ? (
                   <div className="flex items-center gap-3 text-xs">
-                    <span className="font-medium text-[#CBD2DC]">Ciclo UTC 15s</span>
-                    <div className="h-1.5 w-44 overflow-hidden rounded-full bg-[#23262F]">
+                    <span className="font-medium text-[var(--ink-primary)]">
+                      {t.decoders.ft8Slot}
+                    </span>
+                    <div className="h-1.5 w-44 overflow-hidden rounded-full bg-[var(--bg-well)]">
                       <div
-                        className="h-full bg-[#3B9EFF] transition-all"
+                        className="h-full bg-[var(--accent)] transition-all"
                         style={{ width: `${((ft8SlotSec + 1) / 15) * 100}%` }}
                       />
                     </div>
-                    <span className="font-mono-tabular text-[#8C93A0]">{ft8SlotSec}s / 15s</span>
+                    <span className="font-mono-tabular text-[var(--ink-secondary)]">
+                      {ft8SlotSec}s / 15s
+                    </span>
                   </div>
                 ) : (
-                  <span className="text-xs font-medium text-[#CBD2DC]">Tramas decodificadas</span>
+                  <span className="text-xs font-medium text-[var(--ink-primary)]">
+                    {t.decoders.decodedFrames}
+                  </span>
                 )}
 
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1.5 h-3.5 w-3.5 text-[#5E6472]" />
+                  <Search className="pointer-events-none absolute left-2.5 top-1.5 h-3.5 w-3.5 text-[var(--ink-muted)]" />
                   <input
                     value={tableFilter}
                     onChange={(e) => setTableFilter(e.target.value)}
-                    placeholder="Filtrar..."
-                    className="h-7 rounded border border-[#23262F] bg-[#090A0D] pl-8 pr-2.5 text-xs text-[#F1F3F5] outline-none focus:border-[#3B9EFF]"
+                    placeholder={t.common.searchPlaceholder}
+                    className="h-7 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] pl-8 pr-2.5 text-xs text-[var(--ink-primary)] outline-none focus:border-[var(--accent)]"
                   />
                 </div>
               </div>
@@ -543,25 +614,24 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
               <div className="overflow-x-auto">
                 {activeDecoderId === 'acars' && (
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                       <tr>
-                        <th className="px-3 py-2 font-medium">UTC</th>
-                        <th className="px-3 py-2 font-medium">Vuelo</th>
-                        <th className="px-3 py-2 font-medium">Matrícula</th>
-                        <th className="px-3 py-2 font-medium">Label</th>
-                        <th className="px-3 py-2 font-medium">Mensaje</th>
-                        <th className="px-3 py-2 font-medium">SNR</th>
+                        {t.decoders.tables.acars.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23262F]/70">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {acars
                         .filter((m) => !tableFilter || JSON.stringify(m).toLowerCase().includes(tableFilter.toLowerCase()))
                         .map((m) => (
-                          <tr key={m.id} className="text-[#CBD2DC] hover:bg-[#171920]">
-                            <td className="px-3 py-2 font-mono-tabular text-[#7B8393]">{m.timeUtc}</td>
-                            <td className="px-3 py-2 font-semibold text-[#7CC4FF]">{m.flight}</td>
+                          <tr key={m.id} className="text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]">
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-muted)]">{m.timeUtc}</td>
+                            <td className="px-3 py-2 font-semibold text-[var(--accent)]">{m.flight}</td>
                             <td className="px-3 py-2 font-mono-tabular">{m.reg}</td>
-                            <td className="px-3 py-2 font-mono-tabular text-[#8C93A0]">{m.label}</td>
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-secondary)]">{m.label}</td>
                             <td className="px-3 py-2 font-mono-tabular text-[11px]">{m.text}</td>
                             <td className="px-3 py-2 font-mono-tabular">{m.snrDb} dB</td>
                           </tr>
@@ -572,25 +642,23 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
 
                 {activeDecoderId === 'dmr' && (
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                       <tr>
-                        <th className="px-3 py-2 font-medium">UTC</th>
-                        <th className="px-3 py-2 font-medium">Modo</th>
-                        <th className="px-3 py-2 font-medium">Talkgroup</th>
-                        <th className="px-3 py-2 font-medium">Indicativo</th>
-                        <th className="px-3 py-2 font-medium">Slot</th>
-                        <th className="px-3 py-2 font-medium">BER</th>
-                        <th className="px-3 py-2 font-medium">RSSI</th>
+                        {t.decoders.tables.dmr.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23262F]/70">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {dmr
                         .filter((r) => !tableFilter || JSON.stringify(r).toLowerCase().includes(tableFilter.toLowerCase()))
                         .map((r) => (
-                          <tr key={r.id} className="text-[#CBD2DC] hover:bg-[#171920]">
-                            <td className="px-3 py-2 font-mono-tabular text-[#7B8393]">{r.timeUtc}</td>
-                            <td className="px-3 py-2 font-semibold text-[#7CC4FF]">{r.protocol}</td>
-                            <td className="px-3 py-2 font-medium text-[#F1F3F5]">{r.talkgroup}</td>
+                          <tr key={r.id} className="text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]">
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-muted)]">{r.timeUtc}</td>
+                            <td className="px-3 py-2 font-semibold text-[var(--accent)]">{r.protocol}</td>
+                            <td className="px-3 py-2 font-medium">{r.talkgroup}</td>
                             <td className="px-3 py-2 font-mono-tabular">{r.callsign}</td>
                             <td className="px-3 py-2 font-mono-tabular">{r.slot} · CC{r.colorCode}</td>
                             <td className="px-3 py-2 font-mono-tabular">{r.berPct}%</td>
@@ -603,21 +671,22 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
 
                 {activeDecoderId === 'pocsag' && (
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                       <tr>
-                        <th className="px-3 py-2 font-medium">UTC</th>
-                        <th className="px-3 py-2 font-medium">Protocolo</th>
-                        <th className="px-3 py-2 font-medium">CAPCODE</th>
-                        <th className="px-3 py-2 font-medium">Contenido</th>
+                        {t.decoders.tables.pocsag.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23262F]/70">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {pocsag
                         .filter((m) => !tableFilter || JSON.stringify(m).toLowerCase().includes(tableFilter.toLowerCase()))
                         .map((m) => (
-                          <tr key={m.id} className="text-[#CBD2DC] hover:bg-[#171920]">
-                            <td className="px-3 py-2 font-mono-tabular text-[#7B8393]">{m.timeUtc}</td>
-                            <td className="px-3 py-2 font-semibold text-[#7CC4FF]">{m.protocol}</td>
+                          <tr key={m.id} className="text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]">
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-muted)]">{m.timeUtc}</td>
+                            <td className="px-3 py-2 font-semibold text-[var(--accent)]">{m.protocol}</td>
                             <td className="px-3 py-2 font-mono-tabular">{m.capcode}</td>
                             <td className="px-3 py-2 font-mono-tabular text-[11px]">{m.message}</td>
                           </tr>
@@ -628,27 +697,25 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
 
                 {activeDecoderId === 'ft8' && (
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                       <tr>
-                        <th className="px-3 py-2 font-medium">UTC</th>
-                        <th className="px-3 py-2 font-medium">dB</th>
-                        <th className="px-3 py-2 font-medium">DT</th>
-                        <th className="px-3 py-2 font-medium">AF</th>
-                        <th className="px-3 py-2 font-medium">Indicativo</th>
-                        <th className="px-3 py-2 font-medium">Grid</th>
-                        <th className="px-3 py-2 font-medium">Mensaje</th>
+                        {t.decoders.tables.ft8.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23262F]/70">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {ft8
                         .filter((r) => !tableFilter || JSON.stringify(r).toLowerCase().includes(tableFilter.toLowerCase()))
                         .map((r) => (
-                          <tr key={r.id} className="text-[#CBD2DC] hover:bg-[#171920]">
-                            <td className="px-3 py-2 font-mono-tabular text-[#7B8393]">{r.utcSlot}</td>
+                          <tr key={r.id} className="text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]">
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-muted)]">{r.utcSlot}</td>
                             <td className="px-3 py-2 font-mono-tabular font-semibold">{r.snrDb} dB</td>
                             <td className="px-3 py-2 font-mono-tabular">{r.dtSec}s</td>
-                            <td className="px-3 py-2 font-mono-tabular text-[#7CC4FF]">{r.audioHz} Hz</td>
-                            <td className="px-3 py-2 font-semibold text-[#F1F3F5]">{r.callsign}</td>
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--accent)]">{r.audioHz} Hz</td>
+                            <td className="px-3 py-2 font-semibold">{r.callsign}</td>
                             <td className="px-3 py-2 font-mono-tabular">{r.grid}</td>
                             <td className="px-3 py-2 font-mono-tabular">{r.message}</td>
                           </tr>
@@ -659,23 +726,23 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
 
                 {activeDecoderId === 'aprs' && (
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                       <tr>
-                        <th className="px-3 py-2 font-medium">UTC</th>
-                        <th className="px-3 py-2 font-medium">Origen</th>
-                        <th className="px-3 py-2 font-medium">Tipo</th>
-                        <th className="px-3 py-2 font-medium">Ruta</th>
-                        <th className="px-3 py-2 font-medium">Paquete AX.25</th>
+                        {t.decoders.tables.aprs.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23262F]/70">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {aprs
                         .filter((p) => !tableFilter || JSON.stringify(p).toLowerCase().includes(tableFilter.toLowerCase()))
                         .map((p) => (
-                          <tr key={p.id} className="text-[#CBD2DC] hover:bg-[#171920]">
-                            <td className="px-3 py-2 font-mono-tabular text-[#7B8393]">{p.timeUtc}</td>
-                            <td className="px-3 py-2 font-semibold text-[#7CC4FF]">{p.source}</td>
-                            <td className="px-3 py-2 text-[#8C93A0]">{p.symbol}</td>
+                          <tr key={p.id} className="text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]">
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-muted)]">{p.timeUtc}</td>
+                            <td className="px-3 py-2 font-semibold text-[var(--accent)]">{p.source}</td>
+                            <td className="px-3 py-2 text-[var(--ink-secondary)]">{p.symbol}</td>
                             <td className="px-3 py-2 font-mono-tabular">{p.path}</td>
                             <td className="px-3 py-2 text-[11px]">{p.summary}</td>
                           </tr>
@@ -686,24 +753,22 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
 
                 {activeDecoderId === 'ais' && (
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#23262F] bg-[#14161D] text-[10px] uppercase text-[#6E7685]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] uppercase text-[var(--ink-muted)]">
                       <tr>
-                        <th className="px-3 py-2 font-medium">MMSI</th>
-                        <th className="px-3 py-2 font-medium">Buque</th>
-                        <th className="px-3 py-2 font-medium">Tipo</th>
-                        <th className="px-3 py-2 font-medium">SOG</th>
-                        <th className="px-3 py-2 font-medium">COG</th>
-                        <th className="px-3 py-2 font-medium">Dist.</th>
-                        <th className="px-3 py-2 font-medium">Canal</th>
+                        {t.decoders.tables.ais.map((h) => (
+                          <th key={h} className="px-3 py-2 font-medium">
+                            {h}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23262F]/70">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {ais
                         .filter((v) => !tableFilter || JSON.stringify(v).toLowerCase().includes(tableFilter.toLowerCase()))
                         .map((v) => (
-                          <tr key={v.mmsi} className="text-[#CBD2DC] hover:bg-[#171920]">
-                            <td className="px-3 py-2 font-mono-tabular text-[#7B8393]">{v.mmsi}</td>
-                            <td className="px-3 py-2 font-semibold text-[#7CC4FF]">{v.name}</td>
+                          <tr key={v.mmsi} className="text-[var(--ink-primary)] hover:bg-[var(--bg-chassis)]">
+                            <td className="px-3 py-2 font-mono-tabular text-[var(--ink-muted)]">{v.mmsi}</td>
+                            <td className="px-3 py-2 font-semibold text-[var(--accent)]">{v.name}</td>
                             <td className="px-3 py-2">{v.vesselType}</td>
                             <td className="px-3 py-2 font-mono-tabular">{v.sogKt} kt</td>
                             <td className="px-3 py-2 font-mono-tabular">{v.cogDeg}°</td>
@@ -720,9 +785,12 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
         </div>
 
         {/* Quiet Native C++ Plugins Footer */}
-        <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-[#23262F] bg-[#111216] px-4 text-[11px] text-[#6E7685]">
+        <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 text-[11px] text-[var(--ink-muted)]">
           <span className="truncate">
-            Módulos SDR++ C++: <span className="font-mono-tabular text-[#8C93A0]">radio · vor_receiver · pager_decoder · meteor_demodulator · atv_decoder</span>
+            {t.decoders.nativeModules}{' '}
+            <span className="font-mono-tabular text-[var(--ink-secondary)]">
+              radio · vor_receiver · pager_decoder · meteor_demodulator · atv_decoder
+            </span>
           </span>
           {state.nativeDecoders.length > 0 && (
             <div className="flex gap-1.5">
@@ -733,8 +801,8 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
                   onClick={() => onToggleNativeDecoder && onToggleNativeDecoder(nd.instance, !nd.enabled)}
                   className={`rounded border px-1.5 py-0.5 text-[10px] ${
                     nd.enabled
-                      ? 'border-[#3B9EFF]/50 bg-[#3B9EFF]/15 text-[#7CC4FF]'
-                      : 'border-[#23262F] bg-[#171920] text-[#7B8393]'
+                      ? 'border-[var(--active-bg)] bg-[var(--active-bg)] text-[var(--active-ink)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-secondary)]'
                   }`}
                 >
                   {nd.instance}
