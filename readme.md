@@ -30,17 +30,17 @@ Pre-built cross-platform desktop installers and web bundles are compiled automat
 
 ## Screenshots
 
-### Radio Workstation (WebGL2 GPU Waterfall, Bandplan Ribbon & Signal Inspector)
-![SDRStudio Radio Workstation](docs/screenshots/explorer.png)
+### Radio Workstation & Optional XP Course (Studio Light, WebGL2 Waterfall & Saved Channels)
+![SDRStudio Radio Workstation & XP Course](docs/screenshots/explorer.png)
 
-### Digital & Aviation Decoders Suite (ADS-B 1090 MHz, ACARS, VOR, DMR, FT8, AIS, Meteor)
+### Digital & Aviation Decoders Suite (ADS-B 1090 MHz Radar, ACARS, VOR, DMR, FT8, AIS, Meteor)
 ![SDRStudio All-in-One Decoders](docs/screenshots/decoders-adsb.png)
 
-### RF Antenna & Polarization Simulation (Wavelength λ/4, Site Horizon & Coax Loss)
-![SDRStudio RF Engineering Bench](docs/screenshots/academy-antennas.png)
+### Contextual Station & Antenna Drawer (7 Regions, λ/4, Polarization & Link Budget)
+![SDRStudio Contextual Station & Antenna Drawer](docs/screenshots/academy-antennas.png)
 
-### Pro Workstation (Multi-VFO, Live DSP Pipeline X-Ray, IQ Recorder & SDR++ Bridge)
-![SDRStudio Pro Workstation](docs/screenshots/pro-lab.png)
+### Matte Dark Direct Pro Workstation (Multi-VFO, Live DSP Pipeline X-Ray, IQ Recorder & SDR++ Bridge)
+![SDRStudio Direct Pro Workstation](docs/screenshots/pro-lab.png)
 
 ---
 
