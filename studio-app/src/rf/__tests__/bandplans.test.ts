@@ -15,11 +15,13 @@ describe('Composable Bandplan Configs (regions & themes)', () => {
     const folders = ['regions', 'themes'] as const;
     const seenPackIds = new Set<string>();
     let totalFiles = 0;
+    let regionCount = 0;
 
     for (const folder of folders) {
       const dir = path.join(bandplansRoot, folder);
       const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
       expect(files.length).toBeGreaterThan(0);
+      if (folder === 'regions') regionCount = files.length;
 
       for (const file of files) {
         totalFiles++;
@@ -33,14 +35,19 @@ describe('Composable Bandplan Configs (regions & themes)', () => {
       }
     }
 
-    expect(totalFiles).toBeGreaterThanOrEqual(9);
+    expect(totalFiles).toBeGreaterThanOrEqual(13);
+    expect(regionCount).toBeGreaterThanOrEqual(7);
   });
 
   it('auto-discovers all packs via Vite import.meta.glob', () => {
     const packs = loadBuiltInBandplans();
     const ids = packs.map((p) => p.id);
     expect(ids).toContain('eu-es');
+    expect(ids).toContain('eu-cept');
+    expect(ids).toContain('uk-ofcom');
     expect(ids).toContain('us-fcc');
+    expect(ids).toContain('latam');
+    expect(ids).toContain('jp-mic');
     expect(ids).toContain('global');
     expect(ids).toContain('theme-aviation');
     expect(ids).toContain('theme-satellites');

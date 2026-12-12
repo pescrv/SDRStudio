@@ -4,9 +4,30 @@ on:
     push:
         branches-ignore:
         - nightly
+        paths-ignore:
+        - 'readme.md'
+        - 'README.md'
+        - 'docs/**'
+        - 'studio-app/**'
+        - 'studio_config/**'
+        - '.github/workflows/sdrstudio-release.yml'
+        - '.github/workflows/studio-ci.yml'
     pull_request:
         branches-ignore:
         - nightly
+        paths-ignore:
+        - 'readme.md'
+        - 'README.md'
+        - 'docs/**'
+        - 'studio-app/**'
+        - 'studio_config/**'
+        - '.github/workflows/sdrstudio-release.yml'
+        - '.github/workflows/studio-ci.yml'
+    workflow_dispatch:
+
+concurrency:
+    group: build-binaries-${{ github.ref }}
+    cancel-in-progress: true
 
 env:
     # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
@@ -113,10 +134,14 @@ jobs:
           run: cmake -E make_directory ${{runner.workspace}}/build
 
         - name: Install dependencies
-          run: brew install pkg-config libusb fftw glfw airspy airspyhf portaudio hackrf libbladerf codec2 zstd autoconf automake libtool spdlog && pip3 install mako --break-system-packages
+          run: |
+            brew install pkg-config libusb fftw glfw airspy airspyhf portaudio hackrf libbladerf codec2 zstd autoconf automake libtool spdlog
+            for py in $(which -a python3) /Library/Frameworks/Python.framework/Versions/*/bin/python3*; do
+              [ -x "$py" ] && "$py" -m pip install --break-system-packages mako || true
+            done
 
         - name: Install volk
-          run: git clone --recursive https://github.com/gnuradio/volk && cd volk && mkdir build && cd build && cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DCMAKE_BUILD_TYPE=Release .. && make -j3 && sudo make install && cd ../../
+          run: git clone --recursive https://github.com/gnuradio/volk && cd volk && mkdir build && cd build && PY_BIN="$(command -v python3)" && cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PY_BIN" -DPYTHON_EXECUTABLE="$PY_BIN" .. && make -j3 && sudo make install && cd ../../
 
         - name: Install SDRplay API
           run: wget https://www.sdrpp.org/ci/SDRplayAPI-macos-installer-universal-3.15.1.pkg && sudo installer -pkg SDRplayAPI-macos-installer-universal-3.15.1.pkg -target /
@@ -176,10 +201,14 @@ jobs:
           run: cmake -E make_directory ${{runner.workspace}}/build
 
         - name: Install dependencies
-          run: brew install pkg-config libusb fftw glfw airspy airspyhf portaudio hackrf libbladerf codec2 zstd autoconf automake libtool spdlog && pip3 install mako --break-system-packages
+          run: |
+            brew install pkg-config libusb fftw glfw airspy airspyhf portaudio hackrf libbladerf codec2 zstd autoconf automake libtool spdlog
+            for py in $(which -a python3) /Library/Frameworks/Python.framework/Versions/*/bin/python3*; do
+              [ -x "$py" ] && "$py" -m pip install --break-system-packages mako || true
+            done
 
         - name: Install volk
-          run: git clone --recursive https://github.com/gnuradio/volk && cd volk && mkdir build && cd build && cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DCMAKE_BUILD_TYPE=Release .. && make -j3 && sudo make install && cd ../../
+          run: git clone --recursive https://github.com/gnuradio/volk && cd volk && mkdir build && cd build && PY_BIN="$(command -v python3)" && cmake -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PY_BIN" -DPYTHON_EXECUTABLE="$PY_BIN" .. && make -j3 && sudo make install && cd ../../
 
         - name: Install SDRplay API
           run: wget https://www.sdrpp.org/ci/SDRplayAPI-macos-installer-universal-3.15.1.pkg && sudo installer -pkg SDRplayAPI-macos-installer-universal-3.15.1.pkg -target /
@@ -555,7 +584,19 @@ jobs:
           run: docker build --progress=plain -t android-sdr-kit .
 
         - name: Build
-          run: docker run --name build -v $GITHUB_WORKSPACE:/root/SDRPlusPlus android-sdr-kit /bin/bash -l -c "cd /root/SDRPlusPlus/android && gradle --info assembleDebug"
+          run: |
+            docker run --name build -v $GITHUB_WORKSPACE:/root/SDRPlusPlus android-sdr-kit /bin/bash -l -c '
+              cd /root/SDRPlusPlus/android
+              for attempt in 1 2 3; do
+                echo "Gradle build attempt $attempt/3..."
+                if gradle --no-daemon --info assembleDebug; then
+                  exit 0
+                fi
+                echo "Gradle failed on attempt $attempt, retrying in 15s..."
+                sleep 15
+              done
+              exit 1
+            '
 
         - name: Recover APK
           working-directory: ${{runner.workspace}}

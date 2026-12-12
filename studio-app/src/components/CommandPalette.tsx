@@ -1,28 +1,32 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Antenna, Compass, Radio, Search } from 'lucide-react';
+import { Antenna, Compass, Radio, RotateCcw, Search, Star } from 'lucide-react';
 import type { ExperienceMode } from '@/course/curriculum';
 import { DECODER_CATALOG } from '@/decoders/DecoderEngine';
 import type { DecoderPreset } from '@/decoders/types';
+import type { FrequencyBookmark, StationTab, WorkspaceTab } from '@/engine/types';
 import { useI18n } from '@/i18n/I18nContext';
 import { ANTENNA_CATALOG } from '@/rf/antennaPhysics';
 import type { AntennaDef, ResolvedBand } from '@/rf/types';
-import type { WorkspaceTab } from '@/engine/types';
 
 interface CommandPaletteProps {
   open: boolean;
   bands: ResolvedBand[];
+  bookmarks: FrequencyBookmark[];
   onClose: () => void;
   onSelectBand: (band: ResolvedBand) => void;
+  onSelectBookmark: (bookmark: FrequencyBookmark) => void;
   onSelectDecoder?: (preset: DecoderPreset) => void;
   onSelectAntenna: (ant: AntennaDef) => void;
   onChangeTab: (tab: WorkspaceTab) => void;
+  onOpenStation: (tab?: StationTab) => void;
+  onRerunSetup: () => void;
   onChangeExperienceMode: (mode: ExperienceMode) => void;
 }
 
 interface PaletteItem {
   id: string;
   group: string;
-  kind: 'view' | 'antenna' | 'signal';
+  kind: 'view' | 'antenna' | 'signal' | 'bookmark';
   title: string;
   subtitle: string;
   onRun: () => void;
@@ -31,11 +35,15 @@ interface PaletteItem {
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   open,
   bands,
+  bookmarks,
   onClose,
   onSelectBand,
+  onSelectBookmark,
   onSelectDecoder,
   onSelectAntenna,
   onChangeTab,
+  onOpenStation,
+  onRerunSetup,
   onChangeExperienceMode,
 }) => {
   const { t } = useI18n();
@@ -69,12 +77,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onRun: () => onChangeTab('decoders'),
       },
       {
-        id: 'ws-antenna',
+        id: 'ws-station',
         group: t.palette.groups.view,
+        kind: 'antenna',
+        title: t.palette.views.stationTitle,
+        subtitle: t.palette.views.stationSub,
+        onRun: () => onOpenStation('polarization'),
+      },
+      {
+        id: 'mode-pro',
+        group: t.palette.groups.mode,
         kind: 'view',
-        title: t.palette.views.antennaTitle,
-        subtitle: t.palette.views.antennaSub,
-        onRun: () => onChangeTab('antenna'),
+        title: t.palette.views.proTitle,
+        subtitle: t.palette.views.proSub,
+        onRun: () => onChangeExperienceMode('pro'),
       },
       {
         id: 'mode-course',
@@ -85,13 +101,21 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onRun: () => onChangeExperienceMode('course'),
       },
       {
-        id: 'mode-pro',
+        id: 'ws-rerun-setup',
         group: t.palette.groups.mode,
         kind: 'view',
-        title: t.palette.views.proTitle,
-        subtitle: t.palette.views.proSub,
-        onRun: () => onChangeExperienceMode('pro'),
+        title: t.palette.views.rerunSetupTitle,
+        subtitle: t.palette.views.rerunSetupSub,
+        onRun: onRerunSetup,
       },
+      ...bookmarks.map((bm) => ({
+        id: `bm-${bm.id}`,
+        group: t.palette.groups.bookmark,
+        kind: 'bookmark' as const,
+        title: bm.label,
+        subtitle: `${(bm.freqHz / 1e6).toFixed(4)} MHz · ${bm.mode} · ${(bm.bandwidthHz / 1000).toFixed(1)} kHz`,
+        onRun: () => onSelectBookmark(bm),
+      })),
       ...DECODER_CATALOG.map((dec) => {
         const copy = t.decoders.presets[dec.id];
         return {
@@ -136,7 +160,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           item.group.toLowerCase().includes(q)
       )
       .slice(0, 16);
-  }, [bands, onChangeExperienceMode, onChangeTab, onSelectAntenna, onSelectBand, onSelectDecoder, query, t]);
+  }, [
+    bands,
+    bookmarks,
+    onChangeExperienceMode,
+    onChangeTab,
+    onOpenStation,
+    onRerunSetup,
+    onSelectAntenna,
+    onSelectBand,
+    onSelectBookmark,
+    onSelectDecoder,
+    query,
+    t,
+  ]);
 
   if (!open) return null;
 
@@ -206,6 +243,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 <div className="flex min-w-0 items-center gap-2.5">
                   {item.kind === 'antenna' ? (
                     <Antenna className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
+                  ) : item.kind === 'bookmark' ? (
+                    <Star className="h-3.5 w-3.5 shrink-0 fill-[var(--accent)] text-[var(--accent)]" />
+                  ) : item.id === 'ws-rerun-setup' ? (
+                    <RotateCcw className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
                   ) : item.kind === 'view' ? (
                     <Compass className="h-3.5 w-3.5 shrink-0 text-[var(--ink-secondary)]" />
                   ) : (

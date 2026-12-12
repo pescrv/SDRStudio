@@ -1,21 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  canUseAntennaWorkspace,
   canUseDecodersWorkspace,
+  canUseDemodControls,
   canUseProTools,
   canUseReplay,
-  computeUnlockedLevel,
-  COURSE_STEPS,
+  computeTotalXp,
+  computeUnlockedRank,
+  COURSE_OBJECTIVES,
+  DEFAULT_STATION_CAPABILITIES,
   evaluateCourseProgress,
   getEffectiveUnlockLevel,
+  PRO_UNLOCK_XP,
   type CourseGuideSetup,
   type ExperienceMode,
+  type StationCapabilities,
 } from '@/course/curriculum';
 import { DECODER_CATALOG } from '@/decoders/DecoderEngine';
 import type { DecoderId, DecoderPreset } from '@/decoders/types';
 import { SdrppBridgeClient } from '@/engine/SdrppBridgeClient';
 import { WebAudioMonitor, generateSyntheticFft } from '@/engine/SyntheticRfEngine';
-import type { ColormapId, EngineMode, FftFrame, StudioState, VfoState, WorkspaceTab } from '@/engine/types';
+import type {
+  ColormapId,
+  EngineMode,
+  FftFrame,
+  FrequencyBookmark,
+  StationTab,
+  StudioState,
+  VfoState,
+  WorkspaceTab,
+} from '@/engine/types';
 import { useI18n } from '@/i18n/I18nContext';
 import {
   findBandsAtFrequency,
@@ -37,11 +50,12 @@ import { BandplanManagerModal } from '@/components/BandplanManagerModal';
 import { CommandPalette } from '@/components/CommandPalette';
 import { ControlDock } from '@/components/ControlDock';
 import { CourseRail } from '@/components/CourseRail';
+import { FirstLaunchModal } from '@/components/FirstLaunchModal';
 import { SpectrumWaterfall } from '@/components/SpectrumWaterfall';
+import { StationDrawer } from '@/components/StationDrawer';
 import { StatusBar } from '@/components/StatusBar';
 import { TopBar, type ThemeMode } from '@/components/TopBar';
 import { DecodersHub } from '@/components/decoders/DecodersHub';
-import { AntennaLab } from '@/components/learning/AntennaLab';
 import { DspXrayPanel } from '@/components/learning/DspXrayPanel';
 import { SignalInspectorCard } from '@/components/learning/SignalInspectorCard';
 
@@ -49,10 +63,15 @@ const VFO_PALETTE = ['#EA580C', '#38BDF8', '#4ADE80', '#FBBF24', '#F472B6'];
 
 const THEME_KEY = 'sdrstudio.theme';
 const MODE_KEY = 'sdrstudio.experienceMode';
-const COURSE_KEY = 'sdrstudio.course.v1';
+const ONBOARDED_KEY = 'sdrstudio.onboarded.v1';
+const CAPABILITIES_KEY = 'sdrstudio.capabilities.v1';
+const REGION_KEY = 'sdrstudio.region.v1';
+const BOOKMARKS_KEY = 'sdrstudio.bookmarks.v1';
+const COURSE_KEY = 'sdrstudio.course.v2';
 
 interface SavedCourseState {
   completedStepIds: string[];
+  totalXp: number;
   unlockedLevel: number;
   graduated: boolean;
 }
@@ -70,7 +89,71 @@ function loadSavedExperienceMode(): ExperienceMode {
     const saved = window.localStorage.getItem(MODE_KEY);
     if (saved === 'course' || saved === 'pro') return saved;
   }
-  return 'course';
+  return 'pro';
+}
+
+function loadShouldShowOnboarding(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (window.location.search.includes('skipOnboarding=1')) return false;
+  return window.localStorage.getItem(ONBOARDED_KEY) !== 'true';
+}
+
+function loadSavedCapabilities(): StationCapabilities {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(CAPABILITIES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<StationCapabilities>;
+        return {
+          hasHf: Boolean(parsed.hasHf),
+          hasOutdoorAccess: Boolean(parsed.hasOutdoorAccess),
+          nearCoast: Boolean(parsed.nearCoast),
+        };
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+  }
+  return DEFAULT_STATION_CAPABILITIES;
+}
+
+function inferDefaultRegionId(): string {
+  if (typeof window !== 'undefined') {
+    const saved = window.localStorage.getItem(REGION_KEY);
+    if (saved) return saved;
+    const lang = (window.navigator?.language ?? '').toLowerCase();
+    if (lang === 'es-es') return 'eu-es';
+    if (lang === 'en-gb') return 'uk-ofcom';
+    if (lang === 'en-us') return 'us-fcc';
+    if (lang.startsWith('ja')) return 'jp-mic';
+    if (lang.startsWith('es-') || lang === 'pt-br') return 'latam';
+    if (
+      lang.startsWith('fr') ||
+      lang.startsWith('de') ||
+      lang.startsWith('it') ||
+      lang.startsWith('nl') ||
+      lang.startsWith('pl') ||
+      lang.startsWith('pt')
+    ) {
+      return 'eu-cept';
+    }
+  }
+  return 'eu-es';
+}
+
+function loadSavedBookmarks(): FrequencyBookmark[] {
+  if (typeof window !== 'undefined') {
+    try {
+      const raw = window.localStorage.getItem(BOOKMARKS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed as FrequencyBookmark[];
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+  }
+  return [];
 }
 
 function loadSavedCourseState(): SavedCourseState {
@@ -79,20 +162,23 @@ function loadSavedCourseState(): SavedCourseState {
       const raw = window.localStorage.getItem(COURSE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<SavedCourseState>;
+        const validIds = new Set(COURSE_OBJECTIVES.map((o) => o.id));
         const ids = Array.isArray(parsed.completedStepIds)
-          ? parsed.completedStepIds.filter((x): x is string => typeof x === 'string')
+          ? parsed.completedStepIds.filter((x): x is string => typeof x === 'string' && validIds.has(x))
           : [];
+        const totalXp = computeTotalXp(ids);
         return {
           completedStepIds: ids,
-          unlockedLevel: computeUnlockedLevel(ids),
-          graduated: COURSE_STEPS.every((s) => ids.includes(s.id)),
+          totalXp,
+          unlockedLevel: computeUnlockedRank(totalXp),
+          graduated: totalXp >= PRO_UNLOCK_XP,
         };
       }
     } catch {
       // ignore corrupted storage
     }
   }
-  return { completedStepIds: [], unlockedLevel: 1, graduated: false };
+  return { completedStepIds: [], totalXp: 0, unlockedLevel: 1, graduated: false };
 }
 
 const INITIAL_STATE: StudioState = {
@@ -164,14 +250,21 @@ export const App: React.FC = () => {
   const [state, setState] = useState<StudioState>(INITIAL_STATE);
   const [theme, setTheme] = useState<ThemeMode>(loadSavedTheme);
   const [experienceMode, setExperienceMode] = useState<ExperienceMode>(loadSavedExperienceMode);
+  const [setupModalOpen, setSetupModalOpen] = useState<boolean>(loadShouldShowOnboarding);
+  const [capabilities, setCapabilities] = useState<StationCapabilities>(loadSavedCapabilities);
+  const [activeRegionId, setActiveRegionId] = useState<string>(inferDefaultRegionId);
+  const [bookmarks, setBookmarks] = useState<FrequencyBookmark[]>(loadSavedBookmarks);
   const [courseState, setCourseState] = useState<SavedCourseState>(loadSavedCourseState);
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('radio');
   const [activeDecoderId, setActiveDecoderId] = useState<DecoderId>('adsb');
   const [visitedDecoders, setVisitedDecoders] = useState<DecoderId[]>(['adsb']);
   const [showDecoderSpectrum, setShowDecoderSpectrum] = useState(false);
-  const [showAcademySpectrum, setShowAcademySpectrum] = useState(false);
   const [showDspXray, setShowDspXray] = useState(false);
+  const [stationDrawerOpen, setStationDrawerOpen] = useState(false);
+  const [stationDrawerTab, setStationDrawerTab] = useState<StationTab>('polarization');
+  const [openedStation, setOpenedStation] = useState(false);
+  const [openedCoach, setOpenedCoach] = useState(false);
   const [openedDsp, setOpenedDsp] = useState(false);
   const [openedReplay, setOpenedReplay] = useState(false);
 
@@ -195,11 +288,21 @@ export const App: React.FC = () => {
     if (experienceMode === 'course') {
       if (activeTab === 'decoders' && !canUseDecodersWorkspace(courseState.unlockedLevel)) {
         setActiveTab('radio');
-      } else if (activeTab === 'antenna' && !canUseAntennaWorkspace(courseState.unlockedLevel)) {
-        setActiveTab('radio');
       }
     }
   }, [activeTab, courseState.unlockedLevel, experienceMode]);
+
+  useEffect(() => {
+    window.localStorage.setItem(CAPABILITIES_KEY, JSON.stringify(capabilities));
+  }, [capabilities]);
+
+  useEffect(() => {
+    window.localStorage.setItem(REGION_KEY, activeRegionId);
+  }, [activeRegionId]);
+
+  useEffect(() => {
+    window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+  }, [bookmarks]);
 
   useEffect(() => {
     window.localStorage.setItem(COURSE_KEY, JSON.stringify(courseState));
@@ -208,10 +311,39 @@ export const App: React.FC = () => {
   const builtInPacks = useMemo(() => loadBuiltInBandplans(), []);
   const [customPacks, setCustomPacks] = useState<BandplanPack[]>(() => loadCustomBandplans());
   const allPacks = useMemo(() => [...builtInPacks, ...customPacks], [builtInPacks, customPacks]);
+  const regionPacks = useMemo(() => allPacks.filter((p) => p.kind === 'region'), [allPacks]);
   const customPackIds = useMemo(() => new Set(customPacks.map((p) => p.id)), [customPacks]);
 
-  const [enabledPackIds, setEnabledPackIds] = useState<Set<string>>(
-    () => new Set(allPacks.filter((p) => p.defaultEnabled).map((p) => p.id))
+  const [enabledPackIds, setEnabledPackIds] = useState<Set<string>>(() => {
+    const initialRegion = regionPacks.some((r) => r.id === activeRegionId)
+      ? activeRegionId
+      : 'global';
+    const next = new Set<string>(['global', initialRegion]);
+    for (const p of allPacks) {
+      if (p.kind === 'theme' && p.defaultEnabled) next.add(p.id);
+    }
+    return next;
+  });
+
+  const activeRegionCode = useMemo(
+    () => regionPacks.find((p) => p.id === activeRegionId)?.code ?? activeRegionId.toUpperCase(),
+    [activeRegionId, regionPacks]
+  );
+
+  const handleSelectRegion = useCallback(
+    (regionId: string) => {
+      setActiveRegionId(regionId);
+      setEnabledPackIds((prev) => {
+        const next = new Set<string>(prev);
+        for (const r of regionPacks) {
+          if (r.id !== 'global') next.delete(r.id);
+        }
+        next.add('global');
+        next.add(regionId);
+        return next;
+      });
+    },
+    [regionPacks]
   );
 
   const activeBands = useMemo(() => mergeActiveBands(allPacks, enabledPackIds), [allPacks, enabledPackIds]);
@@ -267,24 +399,27 @@ export const App: React.FC = () => {
     [activeBand, activeVfo, locale, state, tunedFreqHz]
   );
 
-  // Automatic practical course step verification
+  // Automatic practical XP objective verification (continues past Pro 700 XP into Rank 6 & bonuses)
   useEffect(() => {
-    if (courseState.graduated) return;
     const res = evaluateCourseProgress(courseState.completedStepIds, {
       state,
       activeTab,
       activeDecoderId,
       visitedDecoders,
+      openedStation,
+      openedCoach,
       openedDsp,
       openedReplay,
     });
     if (
       res.newlyCompleted.length > 0 ||
+      res.totalXp !== courseState.totalXp ||
       res.unlockedLevel !== courseState.unlockedLevel ||
       res.graduated !== courseState.graduated
     ) {
       setCourseState({
         completedStepIds: res.completedIds,
+        totalXp: res.totalXp,
         unlockedLevel: res.unlockedLevel,
         graduated: res.graduated,
       });
@@ -294,9 +429,12 @@ export const App: React.FC = () => {
     activeTab,
     courseState.completedStepIds,
     courseState.graduated,
+    courseState.totalXp,
     courseState.unlockedLevel,
+    openedCoach,
     openedDsp,
     openedReplay,
+    openedStation,
     state,
     visitedDecoders,
   ]);
@@ -305,17 +443,6 @@ export const App: React.FC = () => {
   const audioRef = useRef<WebAudioMonitor>(new WebAudioMonitor());
   const stateRef = useRef<StudioState>(state);
   stateRef.current = state;
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   useEffect(() => {
     const client = new SdrppBridgeClient({
@@ -595,6 +722,58 @@ export const App: React.FC = () => {
     [sendBridgeIfConnected]
   );
 
+  const handleOpenStation = useCallback((tab: StationTab = 'polarization') => {
+    setStationDrawerTab(tab);
+    setStationDrawerOpen(true);
+    setOpenedStation(true);
+    if (tab === 'dsp') setOpenedDsp(true);
+  }, []);
+
+  const isCurrentBookmarked = useMemo(
+    () => bookmarks.some((b) => Math.abs(b.freqHz - tunedFreqHz) <= 2_000),
+    [bookmarks, tunedFreqHz]
+  );
+
+  const handleToggleBookmark = useCallback(() => {
+    setBookmarks((prev) => {
+      const existing = prev.find((b) => Math.abs(b.freqHz - tunedFreqHz) <= 2_000);
+      if (existing) {
+        return prev.filter((b) => b.id !== existing.id);
+      }
+      const next: FrequencyBookmark = {
+        id: `bm-${Date.now()}`,
+        label: activeBand?.shortLabel ?? `${(tunedFreqHz / 1e6).toFixed(3)} MHz`,
+        freqHz: tunedFreqHz,
+        mode: activeVfo.mode,
+        bandwidthHz: activeVfo.bandwidthHz,
+      };
+      return [next, ...prev];
+    });
+  }, [activeBand, activeVfo.bandwidthHz, activeVfo.mode, tunedFreqHz]);
+
+  const handleSelectBookmark = useCallback(
+    (bm: FrequencyBookmark) => {
+      handleTuneWithPreset(bm.freqHz, bm.mode, bm.bandwidthHz);
+      setActiveTab('radio');
+    },
+    [handleTuneWithPreset]
+  );
+
+  const handleDeleteBookmark = useCallback((id: string) => {
+    setBookmarks((prev) => prev.filter((b) => b.id !== id));
+  }, []);
+
+  const handleCompleteOnboarding = useCallback(
+    (mode: ExperienceMode, regionId: string, caps: StationCapabilities) => {
+      setExperienceMode(mode);
+      handleSelectRegion(regionId);
+      setCapabilities(caps);
+      window.localStorage.setItem(ONBOARDED_KEY, 'true');
+      setSetupModalOpen(false);
+    },
+    [handleSelectRegion]
+  );
+
   const handleGuideMe = useCallback(
     (setup: CourseGuideSetup) => {
       if (setup.tab) {
@@ -608,25 +787,125 @@ export const App: React.FC = () => {
       } else if (setup.freqHz) {
         handleTuneWithPreset(setup.freqHz, setup.mode, setup.bwHz);
       }
+      if (setup.openStation) {
+        handleOpenStation(setup.openStation);
+      }
+      if (setup.openCoach) {
+        setOpenedCoach(true);
+      }
       if (setup.openDsp) {
         setShowDspXray(true);
         setOpenedDsp(true);
       }
     },
-    [handleSelectDecoder, handleTuneWithPreset]
+    [handleOpenStation, handleSelectDecoder, handleTuneWithPreset]
   );
 
   const handleSkipStep = useCallback((stepId: string) => {
     setCourseState((prev) => {
       if (prev.completedStepIds.includes(stepId)) return prev;
       const nextIds = [...prev.completedStepIds, stepId];
+      const totalXp = computeTotalXp(nextIds);
       return {
         completedStepIds: nextIds,
-        unlockedLevel: computeUnlockedLevel(nextIds),
-        graduated: COURSE_STEPS.every((s) => nextIds.includes(s.id)),
+        totalXp,
+        unlockedLevel: computeUnlockedRank(totalXp),
+        graduated: totalXp >= PRO_UNLOCK_XP,
       };
     });
   }, []);
+
+  const handleSwitchTabGuarded = useCallback(
+    (tab: WorkspaceTab) => {
+      if (tab === 'decoders' && !canUseDecodersWorkspace(effectiveLevel)) return;
+      setActiveTab(tab);
+    },
+    [effectiveLevel]
+  );
+
+  // Pro workstation keyboard shortcuts
+  useEffect(() => {
+    const MODES_HOTKEY: DemodMode[] = ['WFM', 'NFM', 'AM', 'LSB', 'USB', 'CW'];
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isEditing =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'SELECT' ||
+        target?.isContentEditable;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (isEditing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (paletteOpen || setupModalOpen || bandplanModalOpen) return;
+
+      if (e.key === ' ') {
+        e.preventDefault();
+        setState((prev) => {
+          const next = !prev.running;
+          sendBridgeIfConnected(next ? 'source.start' : 'source.stop', {});
+          return { ...prev, running: next };
+        });
+      } else if (e.key.toLowerCase() === 'm') {
+        setState((prev) => ({ ...prev, audioEnabled: !prev.audioEnabled }));
+      } else if (e.key === '[' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const mult = e.shiftKey ? 10 : 1;
+        const curVfo = stateRef.current.vfos.find((v) => v.id === stateRef.current.selectedVfoId) ?? stateRef.current.vfos[0];
+        const curHz = stateRef.current.centerFreqHz + (curVfo?.offsetHz ?? 0);
+        handleTuneActive(curHz - stateRef.current.stepHz * mult);
+      } else if (e.key === ']' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const mult = e.shiftKey ? 10 : 1;
+        const curVfo = stateRef.current.vfos.find((v) => v.id === stateRef.current.selectedVfoId) ?? stateRef.current.vfos[0];
+        const curHz = stateRef.current.centerFreqHz + (curVfo?.offsetHz ?? 0);
+        handleTuneActive(curHz + stateRef.current.stepHz * mult);
+      } else if (e.key.toLowerCase() === 's') {
+        setStationDrawerOpen((prev) => {
+          const next = !prev;
+          if (next) setOpenedStation(true);
+          return next;
+        });
+      } else if (e.key.toLowerCase() === 'b') {
+        handleToggleBookmark();
+      } else if (e.key.toLowerCase() === 'r' && canUseProTools(effectiveLevel)) {
+        setState((prev) => {
+          if (!prev.recording) {
+            return { ...prev, recording: true, recordingSeconds: 0, lastRecordingSummary: null };
+          }
+          const mb = ((prev.recordingSeconds * prev.sampleRateHz * 8) / (1024 * 1024)).toFixed(1);
+          return {
+            ...prev,
+            recording: false,
+            lastRecordingSummary: `IQ saved (${prev.recordingSeconds}s @ ${(prev.centerFreqHz / 1e6).toFixed(3)} MHz, ~${mb} MB)`,
+          };
+        });
+      } else if (/^[1-6]$/.test(e.key) && canUseDemodControls(effectiveLevel)) {
+        const mode = MODES_HOTKEY[Number(e.key) - 1];
+        if (mode) {
+          setState((prev) => ({
+            ...prev,
+            vfos: prev.vfos.map((v) => (v.id === prev.selectedVfoId ? { ...v, mode } : v)),
+          }));
+          sendBridgeIfConnected('radio.setMode', { mode });
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    bandplanModalOpen,
+    effectiveLevel,
+    handleToggleBookmark,
+    handleTuneActive,
+    paletteOpen,
+    sendBridgeIfConnected,
+    setupModalOpen,
+  ]);
 
   const handleChangeEngineMode = (mode: EngineMode) => {
     setState((prev) => ({ ...prev, engineMode: mode }));
@@ -672,15 +951,6 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleSwitchTabGuarded = useCallback(
-    (tab: WorkspaceTab) => {
-      if (tab === 'antenna' && !canUseAntennaWorkspace(effectiveLevel)) return;
-      if (tab === 'decoders' && !canUseDecodersWorkspace(effectiveLevel)) return;
-      setActiveTab(tab);
-    },
-    [effectiveLevel]
-  );
-
   const renderSpectrum = (compact: boolean) => (
     <SpectrumWaterfall
       state={state}
@@ -725,10 +995,13 @@ export const App: React.FC = () => {
         experienceMode={experienceMode}
         effectiveLevel={effectiveLevel}
         unlockedLevel={courseState.unlockedLevel}
+        totalXp={courseState.totalXp}
+        activeRegionCode={activeRegionCode}
         theme={theme}
         activePackCount={enabledPackIds.size}
         onChangeTab={handleSwitchTabGuarded}
         onChangeExperienceMode={setExperienceMode}
+        onOpenStation={() => handleOpenStation('polarization')}
         onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
         onTuneFreq={handleTuneActive}
         onTogglePlay={() => {
@@ -756,10 +1029,14 @@ export const App: React.FC = () => {
               )}
               <SignalInspectorCard
                 frequencyHz={tunedFreqHz}
+                rxPolarization={state.rxPolarization}
                 activeBand={activeBand}
                 nearestBand={nearestBand}
+                isBookmarked={isCurrentBookmarked}
+                onToggleBookmark={handleToggleBookmark}
                 onApplyBandPreset={(band, alsoMount) => handleSelectBand(band, alsoMount)}
                 onJumpToBand={(band) => handleSelectBand(band, false)}
+                onOpenStation={handleOpenStation}
               />
             </>
           )}
@@ -772,6 +1049,7 @@ export const App: React.FC = () => {
                 showSpectrumStrip={showDecoderSpectrum}
                 onToggleSpectrumStrip={() => setShowDecoderSpectrum((v) => !v)}
                 onSelectDecoder={handleSelectDecoder}
+                onOpenStation={handleOpenStation}
                 onToggleNativeDecoder={(instance, enabled) => {
                   setState((prev) => ({
                     ...prev,
@@ -789,45 +1067,15 @@ export const App: React.FC = () => {
               )}
             </>
           )}
-
-          {activeTab === 'antenna' && (
-            <>
-              <AntennaLab
-                state={state}
-                frequencyHz={tunedFreqHz}
-                activeBand={activeBand}
-                antennaId={state.antennaId}
-                rxPolarization={state.rxPolarization}
-                locationId={state.locationId}
-                antennaHeightM={state.antennaHeightM}
-                coaxId={state.coaxId}
-                coaxLengthM={state.coaxLengthM}
-                showSpectrumStrip={showAcademySpectrum}
-                onToggleSpectrumStrip={() => setShowAcademySpectrum((v) => !v)}
-                onTuneFreq={handleTuneWithPreset}
-                onSelectAntenna={(antennaId, defaultPol) =>
-                  setState((prev) => ({ ...prev, antennaId, rxPolarization: defaultPol }))
-                }
-                onSetPolarization={(rxPolarization) => setState((prev) => ({ ...prev, rxPolarization }))}
-                onSetLocation={(locationId, defaultHeightM) =>
-                  setState((prev) => ({ ...prev, locationId, antennaHeightM: defaultHeightM }))
-                }
-                onSetHeight={(antennaHeightM) => setState((prev) => ({ ...prev, antennaHeightM }))}
-                onSetCoax={(coaxId, coaxLengthM) => setState((prev) => ({ ...prev, coaxId, coaxLengthM }))}
-              />
-              {showAcademySpectrum && (
-                <div className="flex h-64 shrink-0 flex-col border-t border-[var(--border-subtle)]">
-                  {renderSpectrum(true)}
-                </div>
-              )}
-            </>
-          )}
         </main>
 
         <ControlDock
           state={state}
           experienceMode={experienceMode}
           effectiveLevel={effectiveLevel}
+          activeRegionCode={activeRegionCode}
+          bookmarks={bookmarks}
+          isCurrentBookmarked={isCurrentBookmarked}
           showDspXray={showDspXray}
           onToggleDspXray={() => {
             setShowDspXray((prev) => {
@@ -837,6 +1085,10 @@ export const App: React.FC = () => {
             });
           }}
           onSwitchToPro={() => setExperienceMode('pro')}
+          onOpenStation={handleOpenStation}
+          onToggleBookmark={handleToggleBookmark}
+          onSelectBookmark={handleSelectBookmark}
+          onDeleteBookmark={handleDeleteBookmark}
           onQuickTuneFreq={handleTuneWithPreset}
           onToggleAudio={() => setState((prev) => ({ ...prev, audioEnabled: !prev.audioEnabled }))}
           onSetVolume={(audioVolume) => setState((prev) => ({ ...prev, audioVolume }))}
@@ -956,8 +1208,12 @@ export const App: React.FC = () => {
       {experienceMode === 'course' && (
         <CourseRail
           completedStepIds={courseState.completedStepIds}
+          totalXp={courseState.totalXp}
           unlockedLevel={courseState.unlockedLevel}
           graduated={courseState.graduated}
+          engineMode={state.engineMode}
+          capabilities={capabilities}
+          onChangeCapabilities={setCapabilities}
           onGuideMe={handleGuideMe}
           onSkipStep={handleSkipStep}
           onSwitchToPro={() => setExperienceMode('pro')}
@@ -970,7 +1226,49 @@ export const App: React.FC = () => {
         activePackCodes={activePackCodes}
         effectiveLevel={effectiveLevel}
         onApplyFix={handleApplyFix}
-        onOpenAntennaLab={() => handleSwitchTabGuarded('antenna')}
+        onOpenStation={handleOpenStation}
+        onOpenCoach={() => setOpenedCoach(true)}
+      />
+
+      <StationDrawer
+        open={stationDrawerOpen}
+        activeTab={stationDrawerTab}
+        onChangeTab={(tab) => {
+          setStationDrawerTab(tab);
+          if (tab === 'dsp') setOpenedDsp(true);
+        }}
+        onClose={() => setStationDrawerOpen(false)}
+        onRerunSetup={() => {
+          setStationDrawerOpen(false);
+          setSetupModalOpen(true);
+        }}
+        state={state}
+        frequencyHz={tunedFreqHz}
+        activeBand={activeBand}
+        regionPacks={regionPacks}
+        activeRegionId={activeRegionId}
+        onSelectRegion={handleSelectRegion}
+        capabilities={capabilities}
+        onChangeCapabilities={setCapabilities}
+        onTuneFreq={handleTuneWithPreset}
+        onSelectAntenna={(antennaId, defaultPol) =>
+          setState((prev) => ({ ...prev, antennaId, rxPolarization: defaultPol }))
+        }
+        onSetPolarization={(rxPolarization) => setState((prev) => ({ ...prev, rxPolarization }))}
+        onSetLocation={(locationId, defaultHeightM) =>
+          setState((prev) => ({ ...prev, locationId, antennaHeightM: defaultHeightM }))
+        }
+        onSetHeight={(antennaHeightM) => setState((prev) => ({ ...prev, antennaHeightM }))}
+        onSetCoax={(coaxId, coaxLengthM) => setState((prev) => ({ ...prev, coaxId, coaxLengthM }))}
+      />
+
+      <FirstLaunchModal
+        open={setupModalOpen}
+        initialMode={experienceMode}
+        initialRegionId={activeRegionId}
+        regionPacks={regionPacks}
+        initialCapabilities={capabilities}
+        onComplete={handleCompleteOnboarding}
       />
 
       <BandplanManagerModal
@@ -989,8 +1287,10 @@ export const App: React.FC = () => {
       <CommandPalette
         open={paletteOpen}
         bands={activeBands}
+        bookmarks={bookmarks}
         onClose={() => setPaletteOpen(false)}
         onSelectBand={(band) => handleSelectBand(band, false)}
+        onSelectBookmark={handleSelectBookmark}
         onSelectDecoder={(preset) => {
           setExperienceMode('pro');
           handleSelectDecoder(preset, false);
@@ -1004,6 +1304,8 @@ export const App: React.FC = () => {
           }
           setActiveTab(tab);
         }}
+        onOpenStation={handleOpenStation}
+        onRerunSetup={() => setSetupModalOpen(true)}
         onChangeExperienceMode={setExperienceMode}
       />
     </div>

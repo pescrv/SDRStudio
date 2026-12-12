@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COURSE_STEPS,
-  canUseAntennaWorkspace,
+  COURSE_OBJECTIVES,
+  COURSE_RANKS,
+  DEFAULT_STATION_CAPABILITIES,
+  PRO_UNLOCK_XP,
   canUseDecodersWorkspace,
   canUseDemodControls,
   canUseProTools,
   canUseRfFrontEnd,
   evaluateCourseProgress,
   getEffectiveUnlockLevel,
+  getObjectiveAvailability,
   type CourseProgressContext,
 } from '@/course/curriculum';
 import { TRANSLATIONS } from '@/i18n/translations';
@@ -56,9 +59,9 @@ function makeBaseState(): StudioState {
     stepHz: 100_000,
     rfGainDb: 26,
     agcEnabled: false,
-    fmNotchEnabled: true,
+    fmNotchEnabled: false,
     antennaId: 'quarter-wave',
-    rxPolarization: 'vertical',
+    rxPolarization: 'horizontal',
     locationId: 'indoor-window',
     antennaHeightM: 9,
     coaxId: 'rg58',
@@ -75,90 +78,90 @@ function makeBaseState(): StudioState {
   };
 }
 
-describe('Course Progression, Unlock Gates & ES/EN i18n', () => {
-  it('progresses sequentially through Levels 1–6 and graduates', () => {
+describe('Gamified XP Course Progression, Setup Awareness & ES/EN i18n', () => {
+  it('allows an indoor VHF/UHF-only user to reach Rank 6 Pro without HF, rooftop, or coast', () => {
     let completed: string[] = [];
     const ctx: CourseProgressContext = {
       state: makeBaseState(),
       activeTab: 'radio',
       activeDecoderId: 'adsb',
       visitedDecoders: ['adsb'],
+      openedStation: false,
+      openedCoach: false,
       openedDsp: false,
       openedReplay: false,
     };
 
-    // Level 1: FM tuned + audio enabled
+    // Rank 1 -> Rank 2 (120 XP >= 100)
     ctx.state.audioEnabled = true;
     let res = evaluateCourseProgress(completed, ctx);
     completed = res.completedIds;
-    expect(completed).toContain('c1-fm');
-    expect(completed).toContain('c1-scan');
+    expect(completed).toContain('obj-fm-lock');
+    expect(completed).toContain('obj-audio-listen');
+    expect(res.totalXp).toBe(120);
     expect(res.unlockedLevel).toBe(2);
     expect(canUseDemodControls(res.unlockedLevel)).toBe(true);
     expect(canUseRfFrontEnd(res.unlockedLevel)).toBe(false);
 
-    // Level 2: PMR446 NFM + Airband AM
+    // Rank 2 -> Rank 3 (+140 XP = 260 XP >= 220)
     ctx.state.centerFreqHz = 446_006_250;
     ctx.state.vfos[0].mode = 'NFM';
     ctx.state.vfos[0].bandwidthHz = 12_500;
     res = evaluateCourseProgress(completed, ctx);
     completed = res.completedIds;
-    expect(completed).toContain('c2-pmr');
+    expect(completed).toContain('obj-pmr-squelch');
 
     ctx.state.centerFreqHz = 126_500_000;
     ctx.state.vfos[0].mode = 'AM';
     res = evaluateCourseProgress(completed, ctx);
     completed = res.completedIds;
-    expect(completed).toContain('c2-air-am');
+    expect(completed).toContain('obj-airband-am');
+    expect(res.totalXp).toBe(260);
     expect(res.unlockedLevel).toBe(3);
     expect(canUseRfFrontEnd(res.unlockedLevel)).toBe(true);
 
-    // Level 3: Clean VHF + 40m LSB
+    // Rank 3 -> Rank 4 indoor only (+140 XP = 400 XP >= 360)
     ctx.state.centerFreqHz = 145_800_000;
     ctx.state.rfGainDb = 26;
     ctx.state.fmNotchEnabled = true;
+    ctx.openedCoach = true;
     res = evaluateCourseProgress(completed, ctx);
     completed = res.completedIds;
-    expect(completed).toContain('c3-vhf-clean');
-
-    ctx.state.centerFreqHz = 7_100_000;
-    ctx.state.vfos[0].mode = 'LSB';
-    ctx.state.vfos[0].bandwidthHz = 2_700;
-    res = evaluateCourseProgress(completed, ctx);
-    completed = res.completedIds;
-    expect(completed).toContain('c3-40m-lsb');
+    expect(completed).toContain('obj-clean-vhf');
+    expect(completed).toContain('obj-rf-coach-green');
+    expect(completed).not.toContain('obj-hf-40m-lsb');
+    expect(res.totalXp).toBe(400);
     expect(res.unlockedLevel).toBe(4);
-    expect(canUseAntennaWorkspace(res.unlockedLevel)).toBe(true);
-    expect(canUseDecodersWorkspace(res.unlockedLevel)).toBe(false);
 
-    // Level 4: Antenna space setup + outdoor coax
-    ctx.activeTab = 'antenna';
-    ctx.state.centerFreqHz = 145_800_000;
-    ctx.state.vfos[0].mode = 'NFM';
-    ctx.state.antennaId = 'v-dipole-120';
-    ctx.state.locationId = 'rooftop';
-    ctx.state.coaxId = 'lmr400';
+    // Rank 4 -> Rank 5 indoor only (+160 XP = 560 XP >= 520)
+    ctx.openedStation = true;
+    ctx.state.antennaId = 'quarter-wave';
+    ctx.state.rxPolarization = 'vertical';
+    ctx.state.locationId = 'indoor-window';
     res = evaluateCourseProgress(completed, ctx);
     completed = res.completedIds;
-    expect(completed).toContain('c4-iss-ant');
-    expect(completed).toContain('c4-outdoor-coax');
+    expect(completed).toContain('obj-station-open');
+    expect(completed).toContain('obj-pol-match');
+    expect(completed).not.toContain('obj-outdoor-iss');
+    expect(res.totalXp).toBe(560);
     expect(res.unlockedLevel).toBe(5);
     expect(canUseDecodersWorkspace(res.unlockedLevel)).toBe(true);
 
-    // Level 5: ADS-B optimized + 2nd decoder visited
+    // Rank 5 -> Rank 6 Pro indoor only (+160 XP = 720 XP >= 700 PRO_UNLOCK_XP)
     ctx.activeTab = 'decoders';
     ctx.activeDecoderId = 'adsb';
-    ctx.state.antennaId = 'adsb-collinear';
-    ctx.state.rxPolarization = 'vertical';
-    ctx.visitedDecoders = ['adsb', 'meteor'];
+    ctx.visitedDecoders = ['adsb', 'aprs'];
     res = evaluateCourseProgress(completed, ctx);
     completed = res.completedIds;
-    expect(completed).toContain('c5-adsb');
-    expect(completed).toContain('c5-second-proto');
+    expect(completed).toContain('obj-adsb-radar');
+    expect(completed).toContain('obj-second-decoder');
+    expect(res.totalXp).toBe(720);
+    expect(res.totalXp).toBeGreaterThanOrEqual(PRO_UNLOCK_XP);
     expect(res.unlockedLevel).toBe(6);
+    expect(res.graduated).toBe(true);
     expect(canUseProTools(res.unlockedLevel)).toBe(true);
 
-    // Level 6: Multi-VFO + Pro inspection
+    // Rank 6 mastery objectives keep awarding XP past 700
     ctx.activeTab = 'radio';
     ctx.state.vfos.push({
       ...ctx.state.vfos[0],
@@ -168,29 +171,54 @@ describe('Course Progression, Unlock Gates & ES/EN i18n', () => {
     });
     ctx.openedDsp = true;
     res = evaluateCourseProgress(completed, ctx);
-    expect(res.completedIds).toContain('c6-multivfo');
-    expect(res.completedIds).toContain('c6-protool');
-    expect(res.graduated).toBe(true);
-    expect(res.completedIds.length).toBe(COURSE_STEPS.length);
+    expect(res.completedIds).toContain('obj-multi-vfo');
+    expect(res.completedIds).toContain('obj-pro-analysis');
+    expect(res.totalXp).toBe(920);
   });
 
-  it('unlocks all tools immediately in Pro mode', () => {
+  it('classifies hardware & location objective availability accurately for sandbox vs bridge', () => {
+    const hfObj = COURSE_OBJECTIVES.find((o) => o.id === 'obj-hf-40m-lsb')!;
+    const coastObj = COURSE_OBJECTIVES.find((o) => o.id === 'obj-ais-maritime')!;
+    const indoorObj = COURSE_OBJECTIVES.find((o) => o.id === 'obj-fm-lock')!;
+
+    expect(getObjectiveAvailability(indoorObj, DEFAULT_STATION_CAPABILITIES, 'bridge')).toBe(
+      'available'
+    );
+    expect(getObjectiveAvailability(hfObj, DEFAULT_STATION_CAPABILITIES, 'sandbox')).toBe(
+      'sandbox-sim'
+    );
+    expect(getObjectiveAvailability(hfObj, DEFAULT_STATION_CAPABILITIES, 'bridge')).toBe(
+      'hardware-limited'
+    );
+    expect(
+      getObjectiveAvailability(coastObj, { ...DEFAULT_STATION_CAPABILITIES, nearCoast: true }, 'bridge')
+    ).toBe('available');
+  });
+
+  it('unlocks all tools immediately when Pro mode is active (course optional)', () => {
     expect(getEffectiveUnlockLevel('course', 1)).toBe(1);
     expect(getEffectiveUnlockLevel('pro', 1)).toBe(6);
     expect(canUseProTools(getEffectiveUnlockLevel('pro', 1))).toBe(true);
   });
 
-  it('maintains matching ES/EN course steps and translations', () => {
-    const esIds = TRANSLATIONS.es.course.levels.flatMap((l) => l.steps.map((s) => s.id));
-    const enIds = TRANSLATIONS.en.course.levels.flatMap((l) => l.steps.map((s) => s.id));
-    expect(esIds).toEqual(COURSE_STEPS.map((s) => s.id));
-    expect(enIds).toEqual(esIds);
+  it('maintains matching ES/EN objective IDs, ranks, onboarding, and station translations', () => {
+    const expectedIds = COURSE_OBJECTIVES.map((o) => o.id);
+    expect(Object.keys(TRANSLATIONS.es.course.objectives)).toEqual(expectedIds);
+    expect(Object.keys(TRANSLATIONS.en.course.objectives)).toEqual(expectedIds);
+    expect(TRANSLATIONS.es.course.ranks.length).toBe(COURSE_RANKS.length);
+    expect(TRANSLATIONS.en.course.ranks.length).toBe(COURSE_RANKS.length);
     expect(Object.keys(TRANSLATIONS.en.decoders.presets)).toEqual(
       Object.keys(TRANSLATIONS.es.decoders.presets)
     );
     expect(Object.keys(TRANSLATIONS.en.antennaLab.antennas)).toEqual(
       Object.keys(TRANSLATIONS.es.antennaLab.antennas)
     );
+    expect(Object.keys(TRANSLATIONS.en.onboarding)).toEqual(
+      Object.keys(TRANSLATIONS.es.onboarding)
+    );
+    expect(Object.keys(TRANSLATIONS.en.station)).toEqual(Object.keys(TRANSLATIONS.es.station));
+    expect(Object.keys(TRANSLATIONS.en.bookmarks)).toEqual(Object.keys(TRANSLATIONS.es.bookmarks));
+    expect(Object.keys(TRANSLATIONS.en.shortcuts)).toEqual(Object.keys(TRANSLATIONS.es.shortcuts));
   });
 
   it('localizes RF Coach diagnostics into English and Spanish', () => {

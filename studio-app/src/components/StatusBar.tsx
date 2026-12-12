@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { AlertTriangle, Check, ChevronUp, Lock, Wrench } from 'lucide-react';
-import { canUseAntennaWorkspace, canUseRfCoach } from '@/course/curriculum';
+import { AlertTriangle, Check, ChevronUp, Wrench } from 'lucide-react';
+import { canUseRfCoach } from '@/course/curriculum';
+import type { StationTab, StudioState } from '@/engine/types';
 import { useI18n } from '@/i18n/I18nContext';
-import { getAntennaById, getLocationById } from '@/rf/antennaPhysics';
+import { calcCoaxLossDb, getAntennaById, getLocationById } from '@/rf/antennaPhysics';
 import type { CoachDiagnostic, CoachFixPatch } from '@/rf/types';
-import type { StudioState } from '@/engine/types';
 
 interface StatusBarProps {
   state: StudioState;
@@ -12,7 +12,8 @@ interface StatusBarProps {
   activePackCodes: string[];
   effectiveLevel: number;
   onApplyFix: (patch: CoachFixPatch) => void;
-  onOpenAntennaLab: () => void;
+  onOpenStation: (tab?: StationTab) => void;
+  onOpenCoach?: () => void;
 }
 
 export const StatusBar: React.FC<StatusBarProps> = ({
@@ -21,49 +22,54 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   activePackCodes,
   effectiveLevel,
   onApplyFix,
-  onOpenAntennaLab,
+  onOpenStation,
+  onOpenCoach,
 }) => {
   const { t } = useI18n();
   const [popoverOpen, setPopoverOpen] = useState(false);
+
+  const activeVfo = state.vfos.find((v) => v.id === state.selectedVfoId) ?? state.vfos[0];
+  const tunedHz = state.centerFreqHz + (activeVfo?.offsetHz ?? 0);
 
   const ant = getAntennaById(state.antennaId);
   const loc = getLocationById(state.locationId);
   const antLabel = t.antennaLab.antennas[ant.id]?.shortName ?? ant.shortName;
   const locLabel = t.antennaLab.locations[loc.id] ?? loc.shortName;
+  const coaxLossDb = calcCoaxLossDb(state.coaxId, state.coaxLengthM, tunedHz);
 
-  const antennaUnlocked = canUseAntennaWorkspace(effectiveLevel);
   const coachUnlocked = canUseRfCoach(effectiveLevel);
 
   const actionable = diagnostics.filter((d) => d.severity === 'critical' || d.severity === 'warning');
   const primaryAlert = actionable[0] ?? diagnostics[0];
   const hasAlert = actionable.length > 0 && coachUnlocked;
 
+  const toggleCoachPopover = () => {
+    setPopoverOpen((prev) => {
+      const next = !prev;
+      if (next && onOpenCoach) onOpenCoach();
+      return next;
+    });
+  };
+
   return (
     <footer className="relative flex h-7 shrink-0 items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 text-[11px] text-[var(--ink-secondary)] select-none">
-      {/* Left: Physical setup & Active bandplan layers */}
+      {/* Left: Contextual Physical Setup (always clickable -> opens StationDrawer) & Active Bandplan Layers */}
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
-          disabled={!antennaUnlocked}
-          onClick={onOpenAntennaLab}
-          className={`flex items-center gap-1.5 whitespace-nowrap transition ${
-            antennaUnlocked
-              ? 'text-[var(--ink-primary)] hover:text-[var(--accent)]'
-              : 'cursor-not-allowed text-[var(--ink-muted)]'
-          }`}
-          title={
-            antennaUnlocked
-              ? t.statusBar.antennaConfigTitle
-              : `${t.topbar.tabs.antenna}: ${t.topbar.lockedTabHint} 4`
-          }
+          onClick={() => onOpenStation('polarization')}
+          className="flex items-center gap-1.5 whitespace-nowrap text-[var(--ink-primary)] transition hover:text-[var(--accent)]"
+          title={t.statusBar.antennaConfigTitle}
         >
-          {!antennaUnlocked && <Lock className="h-2.5 w-2.5" />}
           <span>{antLabel}</span>
           <span className="text-[var(--ink-muted)]">·</span>
           <span className="uppercase">{state.rxPolarization}</span>
           <span className="text-[var(--ink-muted)]">·</span>
           <span>
             {locLabel} ({state.antennaHeightM}m)
+          </span>
+          <span className="hidden lg:inline font-mono-tabular text-[10px] text-[var(--ink-muted)]">
+            · -{coaxLossDb} dB {state.coaxId.toUpperCase()}
           </span>
         </button>
 
@@ -107,7 +113,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             <>
               <button
                 type="button"
-                onClick={() => setPopoverOpen((p) => !p)}
+                onClick={toggleCoachPopover}
                 className={`flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
                   primaryAlert.severity === 'critical'
                     ? 'bg-[var(--danger-bg)] text-[var(--danger-fg)]'
@@ -118,6 +124,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
                 <span className="max-w-[200px] truncate">{primaryAlert.title}</span>
                 {diagnostics.length > 1 && <span>({diagnostics.length})</span>}
               </button>
+
               {primaryAlert.fixPatch && primaryAlert.fixLabel && (
                 <button
                   type="button"
@@ -132,7 +139,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           ) : (
             <button
               type="button"
-              onClick={() => setPopoverOpen((p) => !p)}
+              onClick={toggleCoachPopover}
               className="flex items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)] transition hover:bg-[var(--bg-chassis)] hover:text-[var(--ink-primary)]"
             >
               <Check className="h-3 w-3 text-[var(--success-fg)]" />

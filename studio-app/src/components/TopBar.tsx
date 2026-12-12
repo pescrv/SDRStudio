@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Antenna,
   Layers,
   Lock,
   Moon,
@@ -11,11 +12,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import {
-  canUseAntennaWorkspace,
-  canUseDecodersWorkspace,
-  type ExperienceMode,
-} from '@/course/curriculum';
+import { canUseDecodersWorkspace, type ExperienceMode } from '@/course/curriculum';
 import { useI18n } from '@/i18n/I18nContext';
 import type { EngineMode, StudioState, WorkspaceTab } from '@/engine/types';
 
@@ -27,10 +24,13 @@ interface TopBarProps {
   experienceMode: ExperienceMode;
   effectiveLevel: number;
   unlockedLevel: number;
+  totalXp: number;
+  activeRegionCode: string;
   theme: ThemeMode;
   activePackCount: number;
   onChangeTab: (tab: WorkspaceTab) => void;
   onChangeExperienceMode: (mode: ExperienceMode) => void;
+  onOpenStation: () => void;
   onToggleTheme: () => void;
   onTuneFreq: (freqHz: number) => void;
   onTogglePlay: () => void;
@@ -49,10 +49,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   experienceMode,
   effectiveLevel,
   unlockedLevel,
+  totalXp,
+  activeRegionCode,
   theme,
   activePackCount,
   onChangeTab,
   onChangeExperienceMode,
+  onOpenStation,
   onToggleTheme,
   onTuneFreq,
   onTogglePlay,
@@ -107,12 +110,6 @@ export const TopBar: React.FC<TopBarProps> = ({
       label: t.topbar.tabs.decoders,
       locked: !canUseDecodersWorkspace(effectiveLevel),
       unlockAt: 5,
-    },
-    {
-      id: 'antenna',
-      label: t.topbar.tabs.antenna,
-      locked: !canUseAntennaWorkspace(effectiveLevel),
-      unlockAt: 4,
     },
   ];
 
@@ -220,7 +217,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Center: 3-Tab Hardware Switch */}
+      {/* Center: Clean 2-Tab Primary Navigation (Radio | Decoders) */}
       <nav className="flex h-7 items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-well)] p-0.5">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
@@ -235,7 +232,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   ? `${t.topbar.lockedTabHint} ${tab.unlockAt}`
                   : tab.label
               }
-              className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-xs px-2.5 text-xs font-medium transition ${
+              className={`flex h-6 items-center gap-1 whitespace-nowrap rounded-xs px-3 text-xs font-medium transition ${
                 active
                   ? 'bg-[var(--active-bg)] text-[var(--active-ink)]'
                   : tab.locked
@@ -250,38 +247,58 @@ export const TopBar: React.FC<TopBarProps> = ({
         })}
       </nav>
 
-      {/* Right: Course/Pro Toggle, Maps, Search, Language, Theme, Audio, Engine */}
+      {/* Right: Pro/Learn Optional Toggle, Station, Maps, Search, Language, Theme, Engine */}
       <div className="flex items-center gap-1.5">
-        {/* Course <-> Pro mode segmented switch */}
-        <div className="flex h-7 items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-well)] p-0.5">
-          <button
-            type="button"
-            onClick={() => onChangeExperienceMode('course')}
-            title={t.topbar.modeCourseTitle}
-            className={`h-6 whitespace-nowrap rounded-xs px-2 text-[11px] font-medium transition ${
-              experienceMode === 'course'
-                ? 'bg-[var(--active-bg)] text-[var(--active-ink)]'
-                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
-            }`}
-          >
-            {t.topbar.modeCourse}{' '}
-            <span className="font-mono-tabular opacity-80">{unlockedLevel}/6</span>
-          </button>
+        <div
+          className="flex h-7 items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-well)] p-0.5"
+          title={t.topbar.learnToggleTitle}
+        >
           <button
             type="button"
             onClick={() => onChangeExperienceMode('pro')}
             title={t.topbar.modeProTitle}
             className={`h-6 whitespace-nowrap rounded-xs px-2 text-[11px] font-medium transition ${
               experienceMode === 'pro'
-                ? 'bg-[var(--accent)] text-white'
+                ? 'bg-[var(--active-bg)] text-[var(--active-ink)]'
                 : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
             }`}
           >
             {t.topbar.modePro}
           </button>
+          <button
+            type="button"
+            onClick={() => onChangeExperienceMode('course')}
+            title={t.topbar.modeCourseTitle}
+            className={`h-6 whitespace-nowrap rounded-xs px-2 text-[11px] font-medium transition ${
+              experienceMode === 'course'
+                ? 'bg-[var(--accent)] text-white'
+                : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            {experienceMode === 'course' ? (
+              <span className="font-mono-tabular">
+                {t.course.rankShort}
+                {unlockedLevel} · {totalXp} {t.course.xpUnit}
+              </span>
+            ) : (
+              t.topbar.modeLearn
+            )}
+          </button>
         </div>
 
-        {/* Audio Mute + Volume */}
+        <button
+          type="button"
+          onClick={onOpenStation}
+          className="flex h-7 items-center gap-1 whitespace-nowrap rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2 text-[11px] font-medium text-[var(--ink-primary)] transition hover:border-[var(--border-strong)]"
+          title={t.topbar.stationTitle}
+        >
+          <Antenna className="h-3.5 w-3.5 text-[var(--accent)]" />
+          <span className="hidden lg:inline">{t.topbar.station}</span>
+          <span className="font-mono-tabular text-[10px] text-[var(--ink-muted)]">
+            {activeRegionCode}
+          </span>
+        </button>
+
         <div className="hidden xl:flex h-7 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2">
           <button
             type="button"
@@ -330,7 +347,6 @@ export const TopBar: React.FC<TopBarProps> = ({
           <kbd className="font-mono-tabular text-[10px] text-[var(--ink-muted)]">⌘K</kbd>
         </button>
 
-        {/* ES | EN Language Toggle */}
         <button
           type="button"
           onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
@@ -340,7 +356,6 @@ export const TopBar: React.FC<TopBarProps> = ({
           {locale}
         </button>
 
-        {/* Studio Light / Dark Toggle */}
         <button
           type="button"
           onClick={onToggleTheme}

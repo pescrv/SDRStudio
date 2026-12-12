@@ -1,0 +1,160 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "jp-mic",
+  "name": "Japan (MIC / ITU Region 3)",
+  "kind": "region",
+  "code": "JP-MIC",
+  "region": "Japan (MIC / ITU Region 3)",
+  "description": "Japanese MIC allocations including Wide-FM (76-95 MHz), Japanese 2m (144-146 MHz), Specific Low Power 429 MHz telemetry, and Disaster Prevention Municipal Radio.",
+  "color": "#EC4899",
+  "defaultEnabled": false,
+  "author": "SDRStudio Community",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "jp-wide-fm",
+      "name": "Japan FM Broadcast (Wide-FM)",
+      "shortLabel": "Wide-FM",
+      "startHz": 76000000,
+      "endHz": 95000000,
+      "category": "broadcast",
+      "recommended": {
+        "mode": "WFM",
+        "bandwidthHz": 180000,
+        "stepHz": 100000,
+        "deemphasisUs": 50
+      },
+      "rfProfile": {
+        "polarization": "horizontal",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Indoor near window; notice Japan FM sits below global 87.5 MHz",
+        "coaxNote": "Unique to Japan: FM stations occupy 76.0-95.0 MHz with 50 us de-emphasis."
+      },
+      "learning": {
+        "summary": "Japanese FM radio occupies 76-95 MHz (combining classic 76-90 MHz and Wide-FM AM-simulcast up to 95 MHz).",
+        "whatYouHear": "NHK-FM and AM stations simulcasting in stereo FM.",
+        "tips": [
+          "76-87.5 MHz is free of FM broadcast in Europe/US, but busy with music and news across Japan."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "jp-bosai-vhf",
+      "name": "Japan Disaster Prevention (Bosai VHF)",
+      "shortLabel": "Bosai",
+      "startHz": 60000000,
+      "endHz": 69990000,
+      "category": "public-safety",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 15000,
+        "squelchDb": -60
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Urban window facing neighborhood loudspeaker towers",
+        "coaxNote": "Vertical telescoping whip extended ~1 m works well around 68 MHz."
+      },
+      "learning": {
+        "summary": "Municipal disaster alert and evening chime transmitters across Japanese towns (especially around 68-69 MHz).",
+        "whatYouHear": "Digital preamble bursts followed by daily municipal test chimes (e.g. 17:00 broadcast).",
+        "tips": [
+          "Listen around dusk in NFM to hear municipal time chimes and weather advisories."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "jp-airband",
+      "name": "Japan VHF Airband (MLIT)",
+      "shortLabel": "JP Air",
+      "startHz": 118000000,
+      "endHz": 137000000,
+      "category": "aviation",
+      "recommended": {
+        "mode": "AM",
+        "bandwidthHz": 10000,
+        "stepHz": 25000,
+        "squelchDb": -58
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Balcony or rooftop overlooking Haneda/Narita/Kansai corridors",
+        "coaxNote": "25 kHz AM channels carry Tokyo Control, Approach, and ATIS loops."
+      },
+      "learning": {
+        "summary": "Japanese civil aviation ATC frequencies using 25 kHz AM spacing.",
+        "whatYouHear": "Pilot-controller clearances in English and Japanese airport ATIS.",
+        "tips": [
+          "Combine AM voice monitoring with ADS-B radar in the Decoders view."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "jp-2m-amateur",
+      "name": "Japan 2m Amateur Band (JARL)",
+      "shortLabel": "JP 2m",
+      "startHz": 144000000,
+      "endHz": 146000000,
+      "category": "amateur",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 20000,
+        "squelchDb": -62
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "High apartment balcony common in Japanese urban VHF monitoring",
+        "coaxNote": "Notice 20 kHz FM channel steps in Japan rather than 12.5 kHz Europe steps."
+      },
+      "learning": {
+        "summary": "Japanese 2-meter JARL band plan (20 kHz FM raster, 145.000 MHz main calling channel).",
+        "whatYouHear": "FM simplex calling on 145.000 MHz and D-STAR digital voice links.",
+        "tips": [
+          "145.000 MHz is the main Japanese 2m FM calling channel."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "jp-tokutei-422-429",
+      "name": "Japan Specific Low Power (422/429 MHz)",
+      "shortLabel": "422/429",
+      "startHz": 422050000,
+      "endHz": 429812500,
+      "category": "pmr-cb",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -60
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Indoors or near streets — license-free Tokutei Shodenryoku handhelds",
+        "coaxNote": "Japan uses 422 MHz instead of European 446 MHz for license-free walkie-talkies."
+      },
+      "learning": {
+        "summary": "Japanese Specific Low Power radio: 422 MHz license-free voice handhelds and 429 MHz telemetry.",
+        "whatYouHear": "10 mW store/restaurant walkie-talkies at 422.2 MHz and FSK telemetry around 429.2 MHz.",
+        "tips": [
+          "Look at 422.05-422.30 MHz in commercial districts for short local NFM calls."
+        ],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, Pause, Play, Search, Sliders } from 'lucide-react';
+import { Activity, Antenna, Pause, Play, Search, Sliders } from 'lucide-react';
 import {
   DECODER_CATALOG,
   generateAcarsLog,
@@ -14,7 +14,8 @@ import {
 } from '@/decoders/DecoderEngine';
 import { useI18n } from '@/i18n/I18nContext';
 import type { DecoderCategory, DecoderId, DecoderPreset } from '@/decoders/types';
-import type { StudioState } from '@/engine/types';
+import type { StationTab, StudioState } from '@/engine/types';
+import { calcAntennaDimensions, formatLengthMeters } from '@/rf/antennaPhysics';
 
 interface DecodersHubProps {
   state: StudioState;
@@ -22,6 +23,7 @@ interface DecodersHubProps {
   showSpectrumStrip: boolean;
   onToggleSpectrumStrip: () => void;
   onSelectDecoder: (preset: DecoderPreset, alsoOptimizeAntenna?: boolean) => void;
+  onOpenStation: (tab?: StationTab) => void;
   onToggleNativeDecoder?: (instance: string, enabled: boolean) => void;
 }
 
@@ -33,6 +35,7 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
   showSpectrumStrip,
   onToggleSpectrumStrip,
   onSelectDecoder,
+  onOpenStation,
   onToggleNativeDecoder,
 }) => {
   const { locale, t } = useI18n();
@@ -180,6 +183,19 @@ export const DecodersHub: React.FC<DecodersHubProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onOpenStation('catalog')}
+              className="hidden lg:flex h-7 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2 text-[11px] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+              title={t.topbar.stationTitle}
+            >
+              <Antenna className="h-3 w-3 text-[var(--accent)]" />
+              <span className="font-mono-tabular">
+                {t.decoders.quarterWavePrefix}{' '}
+                {formatLengthMeters(calcAntennaDimensions(activePreset.freqHz).quarterWaveMonopoleM)}
+              </span>
+              <span className="text-[var(--ink-muted)]">· {t.decoders.stationHint}</span>
+            </button>
             <button
               type="button"
               onClick={() => onSelectDecoder(activePreset, true)}

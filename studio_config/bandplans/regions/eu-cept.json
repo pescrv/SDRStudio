@@ -1,0 +1,196 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "eu-cept",
+  "name": "Europe (CEPT / ITU Region 1)",
+  "kind": "region",
+  "code": "EU-CEPT",
+  "region": "Europe (CEPT / ITU Region 1)",
+  "description": "Harmonized European CEPT allocations including FM broadcast, VHF Airband, PMR446 license-free UHF, ISM 433/868 MHz telemetry, and European 2m/70cm amateur bands.",
+  "color": "#3B82F6",
+  "defaultEnabled": false,
+  "author": "SDRStudio Community",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "eu-fm-broadcast",
+      "name": "FM Broadcast (CCIR)",
+      "shortLabel": "FM EU",
+      "startHz": 87500000,
+      "endHz": 108000000,
+      "category": "broadcast",
+      "recommended": {
+        "mode": "WFM",
+        "bandwidthHz": 190000,
+        "stepHz": 100000,
+        "deemphasisUs": 50
+      },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Indoor near window or rooftop omnidirectional dipole",
+        "coaxNote": "Loss is negligible at 100 MHz on short coax; watch for overload on strong local transmitters."
+      },
+      "learning": {
+        "summary": "European FM broadcast band with 50 us de-emphasis and 100 kHz channel raster.",
+        "whatYouHear": "Stereo music, talk radio, and 57 kHz RDS station identifiers.",
+        "tips": [
+          "Enable the 50 us de-emphasis filter for natural treble balance in ITU Region 1.",
+          "Reduce RF gain if broadcast stations mirror across the airband above 118 MHz."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "eu-vhf-airband",
+      "name": "CEPT VHF Airband (AM)",
+      "shortLabel": "Airband",
+      "startHz": 118000000,
+      "endHz": 137000000,
+      "category": "aviation",
+      "recommended": {
+        "mode": "AM",
+        "bandwidthHz": 8333,
+        "stepHz": 8333,
+        "squelchDb": -58
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Balcony or rooftop with unobstructed horizon toward airport approach corridors",
+        "coaxNote": "Turn on the FM Broadcast Notch filter if nearby 88-108 MHz stations desense the receiver."
+      },
+      "learning": {
+        "summary": "Civil aviation ATC communications using 8.33 kHz AM channel spacing across Europe.",
+        "whatYouHear": "Short pilot and controller clearances, ATIS weather loops, and VOLMET broadcasts.",
+        "tips": [
+          "Use 8.33 kHz channel spacing in European airspace rather than legacy 25 kHz steps.",
+          "High-altitude aircraft can be heard 200+ km away even with a small indoor whip."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "eu-2m-amateur",
+      "name": "2m Amateur Band (IARU R1)",
+      "shortLabel": "2m HAM",
+      "startHz": 144000000,
+      "endHz": 146000000,
+      "category": "amateur",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -62
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Elevated window or outdoor mast clear of building rebar",
+        "coaxNote": "Keep RG-58 jumpers short; switch to USB/CW below 144.4 MHz."
+      },
+      "learning": {
+        "summary": "European 2-meter amateur band: 144.0-144.5 MHz weak-signal CW/SSB/FT8, 144.800 MHz APRS, 145.2-145.8 MHz FM repeaters.",
+        "whatYouHear": "APRS 1200 baud packet bursts at 144.800 MHz and regional FM repeater QSOs.",
+        "tips": [
+          "Check 144.800 MHz in NFM to spot APRS telemetry bursts across Europe.",
+          "SSB weak-signal stations near 144.300 MHz often use horizontal polarization."
+        ],
+        "difficulty": "intermediate",
+        "harecTopic": "IARU Region 1 Band Plan & Repeaters"
+      }
+    },
+    {
+      "id": "eu-ism-433",
+      "name": "ISM / SRD 433 MHz",
+      "shortLabel": "ISM 433",
+      "startHz": 433050000,
+      "endHz": 434790000,
+      "category": "ism-iot",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 25000,
+        "stepHz": 25000,
+        "squelchDb": -55
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Anywhere indoors — local weather sensors and keyfobs originate within 100 m",
+        "coaxNote": "A 17 cm vertical whip resonates naturally at lambda/4 on 433.92 MHz."
+      },
+      "learning": {
+        "summary": "European Short Range Device band crowded with weather stations, gate remotes, and tyre pressure sensors.",
+        "whatYouHear": "Short rhythmic OOK/FSK digital telemetry chirps centered on 433.920 MHz.",
+        "tips": [
+          "Open the Decoders tab on APRS/telemetry presets or watch the waterfall ticks at 433.920 MHz.",
+          "Short vertical ticks every 30-60 seconds are nearby backyard weather sensors."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "eu-pmr446",
+      "name": "PMR446 License-Free UHF",
+      "shortLabel": "PMR446",
+      "startHz": 446000000,
+      "endHz": 446200000,
+      "category": "pmr-cb",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -60
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Urban balcony or upper floor facing street/construction activity",
+        "coaxNote": "12.5 kHz channel spacing starts at 446.00625 MHz for analog channels 1-16."
+      },
+      "learning": {
+        "summary": "European harmonized 446 MHz personal mobile radio (0.5 W ERP, 16 analog NFM channels + dPMR/DMR).",
+        "whatYouHear": "Short utilitarian voice calls from cranes, retail staff, events, and hikers.",
+        "tips": [
+          "Adjust squelch around -60 dB so static disappears while weak handhelds still break through.",
+          "Keep NFM filter at 12.5 kHz so adjacent PMR channels do not bleed."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "eu-srd-868",
+      "name": "EU SRD / LoRa 868 MHz",
+      "shortLabel": "LoRa 868",
+      "startHz": 863000000,
+      "endHz": 870000000,
+      "category": "ism-iot",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 125000,
+        "stepHz": 100000,
+        "squelchDb": -60
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["discone", "quarter-wave"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Window or rooftop — high UHF attenuates heavily through thick masonry walls",
+        "coaxNote": "Above 800 MHz keep RG-58 runs under 2 meters or use LMR-400."
+      },
+      "learning": {
+        "summary": "European 868 MHz IoT band hosting LoRaWAN, Meshtastic EU868, smart meters, and alarm links.",
+        "whatYouHear": "Diagonal swept chirps (LoRa CSS) and brief FSK bursts.",
+        "tips": [
+          "LoRaWAN and Meshtastic EU868 chirps look like sharp diagonal slashes in the waterfall.",
+          "A tiny 8.6 cm vertical quarter-wave element is already resonant at 868 MHz."
+        ],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}

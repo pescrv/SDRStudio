@@ -4,7 +4,11 @@
   "regions": [
     "regions/global.json",
     "regions/eu-es.json",
-    "regions/us-fcc.json"
+    "regions/eu-cept.json",
+    "regions/uk-ofcom.json",
+    "regions/us-fcc.json",
+    "regions/latam.json",
+    "regions/jp-mic.json"
   ],
   "themes": [
     "themes/broadcast.json",

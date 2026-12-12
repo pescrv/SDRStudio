@@ -1,5 +1,17 @@
-import React from 'react';
-import { Activity, Disc, Lock, Plus, Trash2, Volume2, VolumeX } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Activity,
+  Antenna,
+  Disc,
+  Keyboard,
+  Lock,
+  Plus,
+  Star,
+  Trash2,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import {
   canUseDemodControls,
   canUseProTools,
@@ -7,16 +19,28 @@ import {
   type ExperienceMode,
 } from '@/course/curriculum';
 import { useI18n } from '@/i18n/I18nContext';
-import type { StudioState } from '@/engine/types';
+import type { FrequencyBookmark, StationTab, StudioState } from '@/engine/types';
+import {
+  calcAntennaDimensions,
+  formatLengthMeters,
+  getAntennaById,
+} from '@/rf/antennaPhysics';
 import type { DemodMode } from '@/rf/types';
 
 interface ControlDockProps {
   state: StudioState;
   experienceMode: ExperienceMode;
   effectiveLevel: number;
+  activeRegionCode: string;
+  bookmarks: FrequencyBookmark[];
+  isCurrentBookmarked: boolean;
   showDspXray: boolean;
   onToggleDspXray: () => void;
   onSwitchToPro: () => void;
+  onOpenStation: (tab?: StationTab) => void;
+  onToggleBookmark: () => void;
+  onSelectBookmark: (bookmark: FrequencyBookmark) => void;
+  onDeleteBookmark: (id: string) => void;
   onQuickTuneFreq: (freqHz: number, mode?: DemodMode, bwHz?: number) => void;
   onToggleAudio: () => void;
   onSetVolume: (vol: number) => void;
@@ -65,9 +89,16 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   state,
   experienceMode,
   effectiveLevel,
+  activeRegionCode,
+  bookmarks,
+  isCurrentBookmarked,
   showDspXray,
   onToggleDspXray,
   onSwitchToPro,
+  onOpenStation,
+  onToggleBookmark,
+  onSelectBookmark,
+  onDeleteBookmark,
   onQuickTuneFreq,
   onToggleAudio,
   onSetVolume,
@@ -93,7 +124,12 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onSelectSource,
 }) => {
   const { t } = useI18n();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const activeVfo = state.vfos.find((v) => v.id === state.selectedVfoId) ?? state.vfos[0];
+  const tunedHz = state.centerFreqHz + (activeVfo?.offsetHz ?? 0);
+  const ant = getAntennaById(state.antennaId);
+  const antShort = t.antennaLab.antennas[ant.id]?.shortName ?? ant.shortName;
+  const qWave = formatLengthMeters(calcAntennaDimensions(tunedHz).quarterWaveMonopoleM);
 
   const showDemod = canUseDemodControls(effectiveLevel);
   const showRf = canUseRfFrontEnd(effectiveLevel);
@@ -574,6 +610,84 @@ export const ControlDock: React.FC<ControlDockProps> = ({
         </>
       )}
 
+      {/* Compact Contextual Station & Saved Bookmarks */}
+      <section className="p-3 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+            {t.controlDock.stationTitle}
+          </span>
+          <span className="font-mono-tabular rounded bg-[var(--bg-well)] px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)]">
+            {activeRegionCode}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpenStation('polarization')}
+          className="flex w-full items-center justify-between rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] px-2.5 py-1.5 text-left text-[11px] transition hover:border-[var(--border-strong)]"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 font-medium text-[var(--ink-primary)] truncate">
+              <Antenna className="h-3 w-3 shrink-0 text-[var(--accent)]" />
+              <span className="truncate">{antShort}</span>
+            </div>
+            <div className="font-mono-tabular text-[10px] text-[var(--ink-muted)]">
+              {state.rxPolarization.toUpperCase()} · λ/4 {qWave}
+            </div>
+          </div>
+          <span className="shrink-0 text-[10px] font-medium text-[var(--accent)]">
+            {t.controlDock.stationOpen}
+          </span>
+        </button>
+
+        <div className="pt-1">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+              {t.bookmarks.title} ({bookmarks.length})
+            </span>
+            <button
+              type="button"
+              onClick={onToggleBookmark}
+              className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition ${
+                isCurrentBookmarked
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <Star className={`h-2.5 w-2.5 ${isCurrentBookmarked ? 'fill-current' : ''}`} />
+              <span>{isCurrentBookmarked ? t.bookmarks.saved : t.bookmarks.save}</span>
+            </button>
+          </div>
+          {bookmarks.length === 0 ? (
+            <p className="text-[10px] text-[var(--ink-muted)]">{t.bookmarks.empty}</p>
+          ) : (
+            <div className="flex flex-wrap gap-1">
+              {bookmarks.map((bm) => (
+                <div
+                  key={bm.id}
+                  className="flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-chassis)] text-[10px] text-[var(--ink-primary)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSelectBookmark(bm)}
+                    className="px-1.5 py-0.5 hover:text-[var(--accent)]"
+                  >
+                    {bm.label} · {(bm.freqHz / 1e6).toFixed(3)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteBookmark(bm.id)}
+                    title={t.bookmarks.deleteTitle}
+                    className="border-l border-[var(--border-subtle)] px-1 py-0.5 text-[var(--ink-muted)] hover:text-[var(--danger-fg)]"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Progressive Course Unlock Footer Hint */}
       {experienceMode === 'course' && !showPro && (
         <section className="mt-auto p-3 bg-[var(--bg-chassis)]">
@@ -590,6 +704,60 @@ export const ControlDock: React.FC<ControlDockProps> = ({
           </button>
         </section>
       )}
+
+      {/* Pro Keyboard Shortcuts Footer */}
+      <section className="mt-auto p-2.5 bg-[var(--bg-panel)]">
+        <button
+          type="button"
+          onClick={() => setShortcutsOpen((v) => !v)}
+          title={t.controlDock.shortcutsTitle}
+          className="flex w-full items-center justify-between text-[10px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+        >
+          <span className="flex items-center gap-1.5">
+            <Keyboard className="h-3 w-3" />
+            {t.shortcuts.title}
+          </span>
+          <span className="font-mono-tabular text-[var(--ink-muted)]">
+            {shortcutsOpen ? '−' : '?'}
+          </span>
+        </button>
+        {shortcutsOpen && (
+          <div className="mt-2 space-y-1 border-t border-[var(--border-subtle)] pt-2 text-[10px] text-[var(--ink-secondary)]">
+            <div className="flex justify-between">
+              <span>{t.shortcuts.playPause}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">Space</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.mute}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">M</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.stepTune}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">[ / ]</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.demodModes}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">1–6</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.stationDrawer}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">S</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.bookmark}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">B</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.record}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">R</kbd>
+            </div>
+            <div className="flex justify-between">
+              <span>{t.shortcuts.palette}</span>
+              <kbd className="font-mono-tabular text-[var(--ink-primary)]">⌘K</kbd>
+            </div>
+          </div>
+        )}
+      </section>
     </aside>
   );
 };

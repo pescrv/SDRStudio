@@ -1,0 +1,160 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "uk-ofcom",
+  "name": "United Kingdom (Ofcom)",
+  "kind": "region",
+  "code": "UK",
+  "region": "United Kingdom (Ofcom)",
+  "description": "United Kingdom Ofcom allocations including UK DAB/FM broadcast, 4m & 2m UK Foundation/Full amateur bands, UK CB FM, and airband.",
+  "color": "#6366F1",
+  "defaultEnabled": false,
+  "author": "SDRStudio Community",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "uk-4m-amateur",
+      "name": "UK 4m Amateur Band (70 MHz)",
+      "shortLabel": "4m UK",
+      "startHz": 70000000,
+      "endHz": 70500000,
+      "category": "amateur",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -65
+      },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Garden or elevated window clear of local LED PSU noise",
+        "coaxNote": "Quarter-wave at 70 MHz is ~1.02 m — extend a telescopic whip fully."
+      },
+      "learning": {
+        "summary": "Classic UK 4-meter VHF allocation prized for sporadic-E summer openings across Europe.",
+        "whatYouHear": "CW beacons near 70.030 MHz, USB QSOs around 70.200 MHz, and FM simplex on 70.450 MHz.",
+        "tips": [
+          "Watch 70.150-70.250 MHz in summer months for sudden Sporadic-E long-distance signals."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "uk-fm-broadcast",
+      "name": "UK FM Broadcast (BBC / Commercial)",
+      "shortLabel": "UK FM",
+      "startHz": 88000000,
+      "endHz": 108000000,
+      "category": "broadcast",
+      "recommended": {
+        "mode": "WFM",
+        "bandwidthHz": 190000,
+        "stepHz": 100000,
+        "deemphasisUs": 50
+      },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Indoor telescopic whip near window",
+        "coaxNote": "UK national BBC chains use mixed/slant polarization; tilt a whip 45 degrees if noisy."
+      },
+      "learning": {
+        "summary": "UK Band II FM broadcast using 50 us de-emphasis and RDS PI/PS metadata.",
+        "whatYouHear": "BBC Radio 1-4 and regional stations with clear FM stereo pilot.",
+        "tips": [
+          "Keep RF gain modest near high-power Sutton Coldfield / Crystal Palace / Holme Moss masts."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "uk-vhf-airband",
+      "name": "UK Airband (London / Scottish FIR)",
+      "shortLabel": "UK Air",
+      "startHz": 118000000,
+      "endHz": 137000000,
+      "category": "aviation",
+      "recommended": {
+        "mode": "AM",
+        "bandwidthHz": 8333,
+        "stepHz": 8333,
+        "squelchDb": -58
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Outdoor or loft mount with FM broadcast notch enabled",
+        "coaxNote": "An external FM trap or built-in FM notch prevents Band II intermod."
+      },
+      "learning": {
+        "summary": "UK NAT/NATS civil aviation communications with dense 8.33 kHz channelization.",
+        "whatYouHear": "Heathrow/Gatwick/Manchester approach, Radar control, and London Information (124.600 MHz).",
+        "tips": [
+          "Enable AM mode and 8.33 kHz tuning step to land centered on modern UK approach channels."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "uk-2m-amateur",
+      "name": "UK 2m Amateur Band (RSGB)",
+      "shortLabel": "UK 2m",
+      "startHz": 144000000,
+      "endHz": 146000000,
+      "category": "amateur",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -62
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Loft or outdoor vertical colinear above roofline",
+        "coaxNote": "145.500 MHz is the UK FM calling channel; repeaters use +/- 600 kHz split."
+      },
+      "learning": {
+        "summary": "UK 2m allocation with active RSGB FM repeaters, RAYNET nets, and SSB beacons.",
+        "whatYouHear": "FM simplex calling around 145.500 MHz and regional repeater tails.",
+        "tips": [
+          "Listen on 145.500 MHz NFM or 144.800 MHz for UK APRS traffic."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "uk-pmr446",
+      "name": "UK PMR446 & Light Business",
+      "shortLabel": "PMR446",
+      "startHz": 446000000,
+      "endHz": 446200000,
+      "category": "pmr-cb",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -60
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Urban window facing high street or venues",
+        "coaxNote": "Vertical polarization matches every stock PMR446 handheld."
+      },
+      "learning": {
+        "summary": "Licence-exempt 446 MHz short-range handheld channels across the UK.",
+        "whatYouHear": "Site security, event coordinators, and local warehouse teams.",
+        "tips": [
+          "Keep squelch just above the noise floor so short transmissions latch cleanly."
+        ],
+        "difficulty": "beginner"
+      }
+    }
+  ]
+}

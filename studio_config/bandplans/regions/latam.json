@@ -1,0 +1,161 @@
+{
+  "$schema": "../bandplan.schema.json",
+  "id": "latam",
+  "name": "Latin America (ITU Region 2 / CITEL)",
+  "kind": "region",
+  "code": "LATAM-R2",
+  "region": "Latin America (ITU Region 2)",
+  "description": "ITU Region 2 allocations across Latin America including 75 us FM broadcast, extended 2m (144-148 MHz) amateur band, ISM 915 MHz, VHF Airband, and 70cm.",
+  "color": "#10B981",
+  "defaultEnabled": false,
+  "author": "SDRStudio Community",
+  "version": "1.0.0",
+  "bands": [
+    {
+      "id": "latam-fm-broadcast",
+      "name": "FM Broadcast (ITU-R2 75 us)",
+      "shortLabel": "FM R2",
+      "startHz": 87500000,
+      "endHz": 108000000,
+      "category": "broadcast",
+      "recommended": {
+        "mode": "WFM",
+        "bandwidthHz": 200000,
+        "stepHz": 100000,
+        "deemphasisUs": 75
+      },
+      "rfProfile": {
+        "polarization": "mixed",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Indoor near window; keep gain moderate in dense metro centers",
+        "coaxNote": "Most countries in the Americas use 75 us FM pre/de-emphasis."
+      },
+      "learning": {
+        "summary": "Latin American FM broadcast band with 200 kHz deviation tolerance and 75 us de-emphasis.",
+        "whatYouHear": "High-deviation music, live sports, and urban broadcast repeaters.",
+        "tips": [
+          "Switch FM de-emphasis to 75 us to prevent overly bright audio on ITU Region 2 stations."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "latam-airband",
+      "name": "VHF Aviation (25 kHz AM)",
+      "shortLabel": "Air R2",
+      "startHz": 118000000,
+      "endHz": 137000000,
+      "category": "aviation",
+      "recommended": {
+        "mode": "AM",
+        "bandwidthHz": 10000,
+        "stepHz": 25000,
+        "squelchDb": -58
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Terrace or upper-floor window facing approach paths",
+        "coaxNote": "Standard 25 kHz channel spacing is used across CITEL/Americas FIRs."
+      },
+      "learning": {
+        "summary": "Civil air traffic control across Latin America using 25 kHz AM steps.",
+        "whatYouHear": "Tower, Approach, Center, and emergency 121.500 MHz guard activity.",
+        "tips": [
+          "Pair VHF voice monitoring with 1090 MHz ADS-B in the Decoders tab."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "latam-2m-amateur",
+      "name": "2m Amateur Band (144-148 MHz)",
+      "shortLabel": "2m R2",
+      "startHz": 144000000,
+      "endHz": 148000000,
+      "category": "amateur",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 5000,
+        "squelchDb": -62
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "half-wave-dipole"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Outdoor J-pole or rooftop dual-band vertical",
+        "coaxNote": "Region 2 enjoys double the 2m spectrum (4 MHz wide) compared to Region 1."
+      },
+      "learning": {
+        "summary": "Full ITU Region 2 2m amateur allocation (144-148 MHz) with national calling on 146.520 MHz.",
+        "whatYouHear": "FM repeaters, simplex nets, emergency Red Cross/civil defense nets, and APRS 144.390 MHz.",
+        "tips": [
+          "144.390 MHz carries Americas APRS packet beacons in NFM.",
+          "Scan 146.6-147.9 MHz for wide-coverage mountain-top repeaters."
+        ],
+        "difficulty": "beginner"
+      }
+    },
+    {
+      "id": "latam-70cm-amateur",
+      "name": "70cm Amateur Band (430-440 MHz)",
+      "shortLabel": "70cm R2",
+      "startHz": 430000000,
+      "endHz": 440000000,
+      "category": "amateur",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 12500,
+        "stepHz": 12500,
+        "squelchDb": -60
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["quarter-wave", "discone"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Clear balcony or mast with low-loss coaxial cable",
+        "coaxNote": "433-435 MHz hosts amateur satellite downlinks alongside local ISM sensors."
+      },
+      "learning": {
+        "summary": "70cm UHF amateur segment used for linked repeaters, DMR hotspots, and CubeSat downlinks.",
+        "whatYouHear": "Digital voice bursts (DMR/C4FM) and satellite telemetry passes.",
+        "tips": [
+          "Check around 437.800 MHz for ISS cross-band repeater passes."
+        ],
+        "difficulty": "intermediate"
+      }
+    },
+    {
+      "id": "latam-ism-915",
+      "name": "ISM 915 MHz (AU915 / US915)",
+      "shortLabel": "ISM 915",
+      "startHz": 902000000,
+      "endHz": 928000000,
+      "category": "ism-iot",
+      "recommended": {
+        "mode": "NFM",
+        "bandwidthHz": 125000,
+        "stepHz": 200000,
+        "squelchDb": -58
+      },
+      "rfProfile": {
+        "polarization": "vertical",
+        "recommendedAntennas": ["discone", "quarter-wave"],
+        "propagation": "line-of-sight",
+        "idealLocation": "Window or rooftop — ~8 cm vertical whip matches 915 MHz",
+        "coaxNote": "Keep feedlines under 2 m because coax loss rises steeply near 1 GHz."
+      },
+      "learning": {
+        "summary": "Americas ISM 902-928 MHz band carrying LoRaWAN AU915/US915, Meshtastic, and smart utility meters.",
+        "whatYouHear": "Distinct swept CSS LoRa chirps and frequency-hopping utility bursts.",
+        "tips": [
+          "Center on 906.875 MHz or 915.0 MHz to inspect LoRaWAN uplinks."
+        ],
+        "difficulty": "intermediate"
+      }
+    }
+  ]
+}
